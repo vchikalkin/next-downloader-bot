@@ -1,59 +1,182 @@
 {
-  "version": 1,
   "skills": {
+    "caveman": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
+      "skillPath": "skills/caveman/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-commit": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "2c1472fb59eedd3cfba0b6512dc470a00287343ade421db55c21a6fb52afbe86",
+      "skillPath": "skills/caveman-commit/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-review": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "c55908f8ee0dca0e59690e939dfd4a877bd9361897ae5fced096274a77509154",
+      "skillPath": "skills/caveman-review/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
     "code-review": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "01451680bee1eec827067cff76ef6c64541bbfe08646e87fcd8f08d47e643e10",
       "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "1846141c77eaada59e449d831720ac1fd3f99e5cb22c30ed42ea5e4d14bd3cda"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "deslop": {
+      "commit": "dc596cc050ee187d0a3d67360e764e4c8238f543",
+      "computedHash": "104e1041830c5ad58da3805289a77dbba4eee7dd96d4547b3eaeecbd761618d8",
+      "skillPath": "cursor-team-kit/skills/deslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "diagnosing-bugs": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "87c78ae966e591f9ceb177789cc5cc9de69277cd26679ffd36ca5300f430d513",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "find-skills": {
-      "source": "vercel-labs/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/find-skills/SKILL.md",
-      "computedHash": "b146008599c31057cef1c145774cea5d5afb30e8f43fa802e47a4b461419aaaf"
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
     },
     "grill-me": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "computedHash": "5e0c683385eafd83f106ac6c9d67dfbbfe5aa4b3fe65aad114eb1055a99c818f"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "grilling": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "2ec305e94fd9cc7fb73af2d068c70ab9afe7f9a90d5a0dfb982b00a8f8f350a3",
       "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "c3b3e67f18495984385413bc6be7e2acbf2139c6cf52ef42abdda7242a791822"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "handoff": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "1b0bcb3a4fc86b2fd3ced50146d519ae7a244097b56c9ae5c806e81654fddafb",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "humanizer": {
-      "source": "blader/humanizer",
-      "sourceType": "github",
+      "commit": "a32f24407364c74c812b43c15926d638bee1e072",
+      "computedHash": "6da5d71e32eb66770b4c1ebe38b7e5c271bfca6290c9248aeb8449a84dbfe914",
       "skillPath": "SKILL.md",
-      "computedHash": "4c7af5b1efdd897dcad56390d3c5f8708f6ddc11431fbf668e13ceb12ff583ce"
+      "source": "blader/humanizer",
+      "sourceType": "github"
+    },
+    "investigate-first": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "129b1eba6d106c1d095baefd30578c6303b93119fcd21bd5583ebd34592f3acc",
+      "skillPath": "skills/investigate-first/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "lean-build": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "aee8fbb86c5e1e5066089293423f71dd6a87ab37486c360cd4488ef2fe96c7a7",
+      "skillPath": "skills/lean-build/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
     },
     "ponytail": {
-      "source": "dietrichgebert/ponytail",
-      "sourceType": "github",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
       "skillPath": "skills/ponytail/SKILL.md",
-      "computedHash": "9feedbe220d039ba30720217b3fce16214817063fb54a48843d89368c86554e9"
+      "source": "dietrichgebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-review": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "prototype": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361",
+      "skillPath": "skills/engineering/prototype/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "safe-refactor": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "709db1dfde3fe3baa362ecdb3f1f3c0be27587358242737dfa4ca82a23744269",
+      "skillPath": "skills/safe-refactor/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "secure-code-guardian": {
+      "commit": "a18b83dc75227e1900e1cdd450d5834dd6cf7e9f",
+      "computedHash": "4213ef4ccfa7377fe09138b6cbf675d5b5ce097a699564690571826e7ffee9f9",
+      "skillPath": "plugin/skills/secure-code-guardian/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
     },
     "sentry-node-sdk": {
-      "source": "getsentry/sentry-for-ai",
-      "sourceType": "github",
+      "computedHash": "9cd5be5a1ed743326ee20d2ec0252e74f2a538d8abb742bc6ddf8ff12183c0e6",
       "skillPath": "skills-legacy/sentry-node-sdk/SKILL.md",
-      "computedHash": "29156e9eaf13b458444236d6f455fb50aa4ae42e8494dc46e4c9f44913e03cf0"
+      "source": "getsentry/sentry-for-ai",
+      "sourceType": "github"
     },
     "seo-audit": {
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
+      "computedHash": "558ade4816b3d5ed50fc53330a497a2adc073768b8d3e55996e54d2aafc8de05",
       "skillPath": "skills/seo-audit/SKILL.md",
-      "computedHash": "00202d90242df3ba5f240ffcf6bedca8e12854b350c8be65831a9346a5c6d6fd"
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
     },
     "stop-slop": {
-      "source": "hardikpandya/stop-slop",
-      "sourceType": "github",
+      "commit": "8da1f030185bdfe8471220585162991eaeb970e9",
+      "computedHash": "02a5b429945020ed8a5ed4024d57384258c2596f09ab42c3e7498a8a43ec1c36",
       "skillPath": "SKILL.md",
-      "computedHash": "09acd38f01d6c643bce871a739141c01a06a04f43d8b55959ef73550476e771c"
+      "source": "hardikpandya/stop-slop",
+      "sourceType": "github"
+    },
+    "surgical-patch": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "5fa48d8d44e476bd633b0dc856b8342a715b5d5416b01778df5d6245b360c9df",
+      "skillPath": "skills/surgical-patch/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "dc596cc050ee187d0a3d67360e764e4c8238f543",
+      "computedHash": "4bbcb6719a8f0f6f7fb46752e1c360791d7758a837708e300a06fc7d6907938c",
+      "skillPath": "harness/pstack/claude-code/skills/unslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "verify-and-stop": {
+      "commit": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+      "computedHash": "130048a85c3d028f9e8bb9fa923143b11b55511c9c43ab3f155b6c8022e48f56",
+      "skillPath": "skills/verify-and-stop/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
