@@ -11,9 +11,8 @@ import { runYtDlp } from './yt-dlp';
 
 const execFileAsync = promisify(execFile);
 
-// Progressive ~360p via android client. Adaptive needs PO tokens and hangs/403s.
-const YOUTUBE_FORMAT = 'b[height<=360]/b[width<=360]/18/worst';
-const YOUTUBE_EXTRACTOR_ARGS = 'youtube:player_client=android';
+// Adaptive ≤360p first: android-only progressive hits SABR "images only" (yt-dlp#12482).
+const YOUTUBE_FORMAT = 'bv*[height<=360]+ba/b[height<=360]/b[width<=360]/18/worst';
 const INSTAGRAM_FORMAT =
   'b[height<=720][ext=mp4]/b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b/best';
 const FFPROBE_TIMEOUT_MS = 15_000;
@@ -131,8 +130,6 @@ async function assertUrlDuration(url: string): Promise<void> {
   const raw = await runYtDlp([
     '--print',
     'duration',
-    '--extractor-args',
-    YOUTUBE_EXTRACTOR_ARGS,
     '--force-ipv4',
     '--no-playlist',
     url,
@@ -152,10 +149,10 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
     await runYtDlp([
       '-f',
       YOUTUBE_FORMAT,
-      '--extractor-args',
-      YOUTUBE_EXTRACTOR_ARGS,
       '--force-ipv4',
       '--no-playlist',
+      '--merge-output-format',
+      'mp4',
       '--max-filesize',
       String(MAX_DOWNLOAD_BYTES),
       '-o',

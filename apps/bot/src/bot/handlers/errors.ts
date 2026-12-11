@@ -9,7 +9,11 @@ export const errorHandler: ErrorHandler<Context> = async (error) => {
 
   sentry.captureException(error.error);
 
-  await ctx.reply(ctx.t(ERR_GENERIC));
+  try {
+    await ctx.reply(ctx.t(ERR_GENERIC));
+  } catch (replyError: unknown) {
+    sentry.captureException(replyError);
+  }
 
   ctx.logger.error({
     err: error.error,

@@ -44,6 +44,14 @@ export async function canBotDeleteMessages(context: Context): Promise<boolean> {
   }
 }
 
+function isExpectedDownloadFailure(message: string) {
+  return (
+    message.startsWith('err-') ||
+    message.includes('Sign in to confirm') ||
+    message.includes('Requested format is not available')
+  );
+}
+
 export async function replyDownloadError(
   context: Context,
   error: unknown,
@@ -51,14 +59,18 @@ export async function replyDownloadError(
 ) {
   const message = error instanceof Error ? error.message : String(error);
   const options = { reply_parameters: replyParams(replyToMessageId) };
+  const text = message.startsWith('err-') ? context.t(message) : context.t(ERR_GENERIC);
 
-  if (message.startsWith('err-')) {
-    return context.reply(context.t(message), options);
+  if (!isExpectedDownloadFailure(message)) {
+    sentry.captureException(error);
   }
 
-  sentry.captureException(error);
-
-  return context.reply(context.t(ERR_GENERIC), options);
+  try {
+    await context.reply(text, options);
+  } catch (replyError: unknown) {
+    // Groups without send-text rights: do not rethrow into errorHandler (double reply / Sentry loop).
+    sentry.captureException(replyError);
+  }
 }
 
 export async function withActionIndicator<T>(context: Context, fn: () => Promise<T>): Promise<T> {
