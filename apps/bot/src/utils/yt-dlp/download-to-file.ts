@@ -11,8 +11,9 @@ import { runYtDlp } from './yt-dlp';
 
 const execFileAsync = promisify(execFile);
 
-// Adaptive ≤360p first: android-only progressive hits SABR "images only" (yt-dlp#12482).
-const YOUTUBE_FORMAT = 'bv*[height<=360]+ba/b[height<=360]/b[width<=360]/18/worst';
+// Adaptive + -S res:360: height<=360 alone keeps 144p on vertical Shorts (height is the long edge).
+const YOUTUBE_FORMAT = 'bv*+ba/b[height<=360]/b[width<=360]/18/worst';
+const YOUTUBE_FORMAT_SORT = 'res:360';
 const INSTAGRAM_FORMAT =
   'b[height<=720][ext=mp4]/b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b/best';
 const FFPROBE_TIMEOUT_MS = 15_000;
@@ -149,6 +150,8 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
     await runYtDlp([
       '-f',
       YOUTUBE_FORMAT,
+      '-S',
+      YOUTUBE_FORMAT_SORT,
       '--force-ipv4',
       '--no-playlist',
       '--merge-output-format',
