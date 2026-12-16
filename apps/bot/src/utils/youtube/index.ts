@@ -2,9 +2,22 @@ import { logger } from '../logger';
 import { downloadToFile } from '../yt-dlp';
 import { downloadYoutubeViaGendownload } from './gendownload';
 
-export async function getYoutubeDownloadUrl(url: string) {
+export interface YoutubeDownloaders {
+  gendownload: (url: string) => Promise<string>;
+  ytdlp: (url: string) => Promise<string>;
+}
+
+const defaultDownloaders: YoutubeDownloaders = {
+  gendownload: downloadYoutubeViaGendownload,
+  ytdlp: downloadToFile,
+};
+
+export async function getYoutubeDownloadUrl(
+  url: string,
+  downloaders: YoutubeDownloaders = defaultDownloaders,
+) {
   try {
-    return { filePath: await downloadYoutubeViaGendownload(url) };
+    return { filePath: await downloaders.gendownload(url) };
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('err-')) {
       throw error;
@@ -16,5 +29,5 @@ export async function getYoutubeDownloadUrl(url: string) {
     );
   }
 
-  return { filePath: await downloadToFile(url) };
+  return { filePath: await downloaders.ytdlp(url) };
 }

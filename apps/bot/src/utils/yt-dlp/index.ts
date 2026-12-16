@@ -1,1 +1,1 @@
-export { downloadInstagramVideo, downloadToFile } from './download-to-file';
+export { downloadInstagramVideo, downloadToFile, probeDurationSeconds } from './download-to-file';

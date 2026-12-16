@@ -1,24 +1,22 @@
-import { execFile } from 'node:child_process';
 import { mkdtemp, open, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { Agent } from 'undici';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
-import { asNumber, asString, createNet, isRecord } from '../extract';
+import { asNumber, asString, browserUserAgent, createNet, isRecord } from '../extract';
 import { downloadUrlToFile } from '../extract/http';
+import { retry } from '../retry';
 import { assertMaxVideoDuration } from '../video-duration';
-
-const execFileAsync = promisify(execFile);
+import { probeDurationSeconds } from '../yt-dlp';
 
 const EXTRACT_URL = 'https://gendownload.com/api/extract';
 const streamHosts = new Set(['gendownload.com', 'dl.gendownload.com']);
 const PREFERRED_HEIGHT = 360;
 /** Stream TTFB was 40–63s in smoke tests; shared media agent headersTimeout is 60s. */
 const STREAM_TIMEOUT_MS = 120_000;
+const STREAM_ATTEMPTS = 3;
 const ERROR_SNIPPET_CHARS = 180;
 const MIN_VIDEO_BYTES = 1024;
-const FFPROBE_TIMEOUT_MS = 15_000;
 
 const streamAgent = new Agent({
   bodyTimeout: STREAM_TIMEOUT_MS,
@@ -73,19 +71,21 @@ export function pickGendownloadMp4Url(formats: unknown): string | null {
     candidates.push({ height: formatHeight(asString(item.label)), url });
   }
 
-  if (candidates.length === 0) {
+  const first = candidates[0];
+
+  if (!first) {
     return null;
   }
 
-  let best = candidates[0];
+  let best = first;
 
   for (const candidate of candidates) {
-    if (!best || isBetterFormat(candidate, best)) {
+    if (isBetterFormat(candidate, best)) {
       best = candidate;
     }
   }
 
-  return best?.url ?? null;
+  return best.url;
 }
 
 function formatDistance(height: number | null): number {
@@ -150,29 +150,6 @@ async function extractYoutube(url: string): Promise<{ duration: number | null; s
   };
 }
 
-async function probeDurationSeconds(filePath: string): Promise<number | null> {
-  try {
-    const { stdout } = await execFileAsync(
-      'ffprobe',
-      [
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'default=noprint_wrappers=1:nokey=1',
-        filePath,
-      ],
-      { timeout: FFPROBE_TIMEOUT_MS },
-    );
-    const parsed = Number(stdout.trim());
-
-    return Number.isFinite(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
 async function assertMp4File(filePath: string): Promise<void> {
   const { size } = await stat(filePath);
 
@@ -199,6 +176,31 @@ async function assertMp4File(filePath: string): Promise<void> {
   }
 }
 
+async function downloadStream(streamUrl: string, filePath: string): Promise<void> {
+  await retry(
+    () => {
+      return downloadUrlToFile(
+        streamUrl,
+        filePath,
+        {
+          accept: '*/*',
+          referer: 'https://gendownload.com/',
+          'user-agent': browserUserAgent(),
+        },
+        STREAM_TIMEOUT_MS,
+        streamAgent,
+      );
+    },
+    {
+      retries: STREAM_ATTEMPTS,
+      /** Size limit / hard fail — retrying the same URL will not help. */
+      retryCondition: (error) => {
+        return !(error instanceof Error && error.message.includes('exceeds'));
+      },
+    },
+  );
+}
+
 export async function downloadYoutubeViaGendownload(url: string): Promise<string> {
   const { duration, streamUrl } = await extractYoutube(url);
 
@@ -210,22 +212,9 @@ export async function downloadYoutubeViaGendownload(url: string): Promise<string
   const filePath = join(dir, 'media.mp4');
 
   try {
-    await downloadUrlToFile(
-      streamUrl,
-      filePath,
-      {
-        accept: '*/*',
-        referer: 'https://gendownload.com/',
-        'user-agent': 'Mozilla/5.0',
-      },
-      STREAM_TIMEOUT_MS,
-      streamAgent,
-    );
+    await downloadStream(streamUrl, filePath);
     await assertMp4File(filePath);
-
-    const resolvedDuration = duration ?? (await probeDurationSeconds(filePath));
-
-    assertMaxVideoDuration(resolvedDuration);
+    assertMaxVideoDuration(await probeDurationSeconds(filePath));
 
     return filePath;
   } catch (error) {
