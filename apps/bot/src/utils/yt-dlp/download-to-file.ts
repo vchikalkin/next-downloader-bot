@@ -53,7 +53,7 @@ export function parseYtDlpMeta(stdout: string): { caption?: string; duration: nu
   return { duration: null };
 }
 
-async function probeDurationSeconds(filePath: string): Promise<number | null> {
+export async function probeDurationSeconds(filePath: string): Promise<number | null> {
   try {
     const { stdout } = await execFileAsync(
       'ffprobe',
