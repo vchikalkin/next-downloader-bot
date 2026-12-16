@@ -10,11 +10,12 @@ assert.equal(isAllowedGendownloadUrl('not a url'), false);
 assert.equal(
   pickGendownloadMp4Url([
     { ext: 'mp4', label: '1080p', type: 'video', url: 'https://dl.gendownload.com/api/stream?t=a&i=0' },
+    { ext: 'mp4', label: '720p', type: 'video', url: 'https://dl.gendownload.com/api/stream?t=a&i=1' },
     { ext: 'mp4', label: '360p', type: 'video', url: 'https://dl.gendownload.com/api/stream?t=a&i=4' },
     { ext: 'mp4', label: '240p', type: 'video', url: 'https://dl.gendownload.com/api/stream?t=a&i=5' },
     { ext: 'mp3', label: 'Audio', type: 'audio', url: 'https://dl.gendownload.com/api/stream?t=a&i=7' },
   ]),
-  'https://dl.gendownload.com/api/stream?t=a&i=4',
+  'https://dl.gendownload.com/api/stream?t=a&i=1',
 );
 
 assert.equal(

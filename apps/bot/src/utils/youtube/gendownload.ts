@@ -11,7 +11,7 @@ import { probeDurationSeconds } from '../yt-dlp';
 
 const EXTRACT_URL = 'https://gendownload.com/api/extract';
 const streamHosts = new Set(['gendownload.com', 'dl.gendownload.com']);
-const PREFERRED_HEIGHT = 360;
+const PREFERRED_HEIGHT = 720;
 /** Stream TTFB was 40–63s in smoke tests; shared media agent headersTimeout is 60s. */
 const STREAM_TIMEOUT_MS = 120_000;
 const STREAM_ATTEMPTS = 3;
