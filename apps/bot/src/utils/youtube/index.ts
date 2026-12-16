@@ -1,7 +1,20 @@
+import { logger } from '../logger';
 import { downloadToFile } from '../yt-dlp';
+import { downloadYoutubeViaGendownload } from './gendownload';
 
 export async function getYoutubeDownloadUrl(url: string) {
-  const filePath = await downloadToFile(url);
+  try {
+    return { filePath: await downloadYoutubeViaGendownload(url) };
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('err-')) {
+      throw error;
+    }
 
-  return { filePath };
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), url },
+      'YouTube GenDownload failed, falling back to yt-dlp',
+    );
+  }
+
+  return { filePath: await downloadToFile(url) };
 }
