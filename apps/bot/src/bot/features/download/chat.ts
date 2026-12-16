@@ -44,14 +44,6 @@ export async function canBotDeleteMessages(context: Context): Promise<boolean> {
   }
 }
 
-function isExpectedDownloadFailure(message: string) {
-  return (
-    message.startsWith('err-') ||
-    message.includes('Sign in to confirm') ||
-    message.includes('Requested format is not available')
-  );
-}
-
 export async function replyDownloadError(
   context: Context,
   error: unknown,
@@ -61,7 +53,8 @@ export async function replyDownloadError(
   const options = { reply_parameters: replyParams(replyToMessageId) };
   const text = message.startsWith('err-') ? context.t(message) : context.t(ERR_GENERIC);
 
-  if (!isExpectedDownloadFailure(message)) {
+  // Locale keys are expected product errors. yt-dlp failures stay in Sentry Issues.
+  if (!message.startsWith('err-')) {
     sentry.captureException(error);
   }
 
