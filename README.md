@@ -25,7 +25,7 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 |----------|--------|--------|
 | TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
 | Instagram | Reels, posts, IGTV, stories URLs | Video or image carousels |
-| YouTube | Videos and Shorts | Via [yt-dlp](https://github.com/yt-dlp/yt-dlp), up to **180 seconds** |
+| YouTube | Videos and Shorts | [saveapi.org](https://saveapi.org/) at 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **180 seconds** |
 
 Redis caches repeat URLs. There is rate limiting, English and Russian i18n, optional Sentry, and Docker Compose for the bot, Redis, and a local Telegram Bot API.
 
@@ -58,7 +58,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 - [grammY](https://grammy.dev/) Telegram bot framework
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits and media cache
 - [Zod](https://zod.dev/) for env validation
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg for YouTube
+- [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback
 - [Pino](https://getpino.io/) logging, optional [Sentry](https://sentry.io/)
 
 ## Prerequisites
@@ -93,6 +93,7 @@ RATE_LIMIT=2
 RATE_LIMIT_TIME=3000
 SENTRY_DSN=
 YTDLP_PATH=
+SAVEAPI_ORG_API_KEY=
 COOKIES_FILE=
 ```
 
@@ -118,6 +119,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `RATE_LIMIT_TIME` | no | `3000` | Rate-limit window in ms |
 | `SENTRY_DSN` | no | | Sentry DSN |
 | `YTDLP_PATH` | no | | Path to `yt-dlp` binary if not on `PATH` |
+| `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
 | `COOKIES_FILE` | no | | Path to Netscape `cookies.txt` (Instagram login-wall) |
 
 ### Cookies for Instagram login-wall
