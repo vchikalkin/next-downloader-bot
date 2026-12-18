@@ -18,6 +18,7 @@ export const envSchema = z.object({
     .string()
     .transform((value) => Number.parseInt(value, 10))
     .default('6379'),
+  SAVEAPI_ORG_API_KEY: z.string().optional(),
   SENTRY_DSN: z.string().optional(),
   TELEGRAM_API_ROOT: z.string(),
   YTDLP_PATH: z.string().optional(),

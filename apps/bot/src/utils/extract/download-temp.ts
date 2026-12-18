@@ -34,7 +34,10 @@ async function fetchToFile(url: string, filePath: string, headers: Record<string
       retries: DOWNLOAD_ATTEMPTS,
       /** Size limit / hard fail — retrying the same URL will not help. */
       retryCondition: (error) => {
-        return !(error instanceof Error && error.message.includes('exceeds'));
+        return !(
+          error instanceof Error &&
+          (error.message.includes('exceeds') || error.message.includes('410'))
+        );
       },
     });
   } catch (error) {
