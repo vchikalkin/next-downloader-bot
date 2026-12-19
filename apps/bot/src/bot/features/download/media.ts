@@ -12,7 +12,7 @@ import { redis } from '@/utils/redis';
 import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
 import { replyParams } from './chat';
-import { linkBase } from './extract';
+import { mediaIdentity } from './extract';
 import type { DownloadResult } from './platform';
 
 export interface AttributionCaption {
@@ -26,7 +26,7 @@ export interface SendMediaOptions {
 }
 
 function mediaCacheKeys(url: string) {
-  const id = createHash('sha256').update(linkBase(url)).digest('hex');
+  const id = createHash('sha256').update(mediaIdentity(url)).digest('hex');
 
   return { caption: `caption:${id}`, video: `video:${id}` };
 }
