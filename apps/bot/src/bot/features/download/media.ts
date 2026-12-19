@@ -14,6 +14,7 @@ import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
 import { replyParams } from './chat';
 import { mediaIdentity } from './extract';
+import { parseCachedPhotoIds } from './photo-cache';
 import type { DownloadResult } from './platform';
 
 export interface AttributionCaption {
@@ -29,7 +30,28 @@ export interface SendMediaOptions {
 function mediaCacheKeys(url: string) {
   const id = createHash('sha256').update(mediaIdentity(url)).digest('hex');
 
-  return { caption: `caption:${id}`, video: `video:${id}` };
+  return { caption: `caption:${id}`, photos: `photos:${id}`, video: `video:${id}` };
+}
+
+interface CaptionCacheKeys {
+  caption: string;
+}
+
+async function replyCachedCaption(
+  context: Context,
+  keys: CaptionCacheKeys,
+  withCaption: boolean,
+  contentMessageId: number | undefined,
+) {
+  if (!withCaption) {
+    return;
+  }
+
+  const cachedCaption = await redis.get(keys.caption);
+
+  if (cachedCaption) {
+    await replyFormattedCaption(context, cachedCaption, contentMessageId);
+  }
 }
 
 function isStaleFileIdError(error: unknown): boolean {
@@ -69,23 +91,37 @@ export async function replyFromCache(
   const keys = mediaCacheKeys(url);
   const cachedVideoId = await redis.get(keys.video);
 
-  if (!cachedVideoId) {
+  if (cachedVideoId) {
+    try {
+      const cachedMessage = await context.replyWithVideo(cachedVideoId, {
+        ...opts.attributionCaption,
+        reply_parameters: replyParams(opts.replyToMessageId),
+      });
+
+      await replyCachedCaption(context, keys, opts.withCaption, cachedMessage.message_id);
+
+      return true;
+    } catch (error) {
+      if (!isStaleFileIdError(error)) {
+        throw error;
+      }
+
+      await redis.del(keys.video, keys.caption);
+
+      return false;
+    }
+  }
+
+  const cachedPhotoIds = parseCachedPhotoIds(await redis.get(keys.photos));
+
+  if (!cachedPhotoIds) {
     return false;
   }
 
   try {
-    const cachedMessage = await context.replyWithVideo(cachedVideoId, {
-      ...opts.attributionCaption,
-      reply_parameters: replyParams(opts.replyToMessageId),
-    });
+    const contentMessageId = await sendCachedPhotos(context, cachedPhotoIds, opts);
 
-    if (opts.withCaption) {
-      const cachedCaption = await redis.get(keys.caption);
-
-      if (cachedCaption) {
-        await replyFormattedCaption(context, cachedCaption, cachedMessage.message_id);
-      }
-    }
+    await replyCachedCaption(context, keys, opts.withCaption, contentMessageId);
 
     return true;
   } catch (error) {
@@ -93,7 +129,7 @@ export async function replyFromCache(
       throw error;
     }
 
-    await redis.del(keys.video, keys.caption);
+    await redis.del(keys.photos, keys.caption);
 
     return false;
   }
@@ -107,7 +143,7 @@ export async function sendMedia(
 ): Promise<number | undefined> {
   try {
     const imageCaption = result.videoFilePath ? undefined : opts.attributionCaption;
-    const afterImages = await sendImages(context, result.imagesUrls ?? [], {
+    const afterImages = await sendImages(context, url, result.imagesUrls ?? [], {
       attributionCaption: imageCaption,
       replyToMessageId: opts.replyToMessageId,
     });
@@ -176,30 +212,78 @@ async function photoInput(url: string): Promise<InputFile | string> {
   }
 }
 
-async function sendImages(context: Context, imagesUrls: string[], opts: SendMediaOptions) {
+interface PhotoSizeLike {
+  file_id: string;
+}
+
+interface PhotoMessageLike {
+  photo?: PhotoSizeLike[];
+}
+
+function photoFileId(message: PhotoMessageLike): string | undefined {
+  return message.photo?.at(-1)?.file_id;
+}
+
+async function sendPhotoGroup(
+  context: Context,
+  media: (InputFile | string)[],
+  opts: SendMediaOptions,
+  withAttribution: boolean,
+) {
+  return context.replyWithMediaGroup(
+    media.map((input, index) => {
+      return {
+        media: input,
+        type: 'photo' as const,
+        ...(withAttribution && index === 0 && opts.attributionCaption ? opts.attributionCaption : {}),
+      };
+    }),
+    { reply_parameters: replyParams(opts.replyToMessageId) },
+  );
+}
+
+async function sendCachedPhotos(context: Context, photoIds: string[], opts: SendMediaOptions) {
+  let contentMessageId: number | undefined;
+
+  for (const [chunkIndex, chunk] of cluster(photoIds, 10).entries()) {
+    const imageMessages = await sendPhotoGroup(context, chunk, opts, chunkIndex === 0);
+
+    contentMessageId = contentMessageId ?? imageMessages.at(0)?.message_id;
+  }
+
+  return contentMessageId;
+}
+
+async function sendImages(
+  context: Context,
+  url: string,
+  imagesUrls: string[],
+  opts: SendMediaOptions,
+) {
   if (imagesUrls.length === 0) {
     return undefined;
   }
 
   let contentMessageId: number | undefined;
-  const options = { reply_parameters: replyParams(opts.replyToMessageId) };
+  const photoIds: string[] = [];
 
   for (const [chunkIndex, chunk] of cluster(imagesUrls, 10).entries()) {
     const inputs = await Promise.all(chunk.map(photoInput));
-    const imageMessages = await context.replyWithMediaGroup(
-      inputs.map((input, index) => {
-        return {
-          media: input,
-          type: 'photo' as const,
-          ...(chunkIndex === 0 && index === 0 && opts.attributionCaption
-            ? opts.attributionCaption
-            : {}),
-        };
-      }),
-      options,
-    );
+    const imageMessages = await sendPhotoGroup(context, inputs, opts, chunkIndex === 0);
 
     contentMessageId = contentMessageId ?? imageMessages.at(0)?.message_id;
+
+    for (const message of imageMessages) {
+      const fileId = photoFileId(message);
+
+      if (fileId) {
+        photoIds.push(fileId);
+      }
+    }
+  }
+
+  if (photoIds.length === imagesUrls.length) {
+    await redis.set(mediaCacheKeys(url).photos, JSON.stringify(photoIds), 'EX', TTL_URLS);
   }
 
   return contentMessageId;
