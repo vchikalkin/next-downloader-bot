@@ -18,7 +18,8 @@ bot.catch((error) => {
   logger.error(error.error);
 });
 
-const runner = run(bot);
+// Default runner concurrency is 500. Each download can hold a 50 MB file plus yt-dlp.
+const runner = run(bot, { sink: { concurrency: 8 } });
 
 async function gracefulShutdown(signal: string) {
   logger.info(`Received ${signal}, starting graceful shutdown...`);
