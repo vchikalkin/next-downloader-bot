@@ -4,20 +4,11 @@ export const envSchema = z.object({
   BOT_TOKEN: z.string(),
   COOKIES_FILE: z.string().optional(),
   DONATE_LINK: z.string(),
-  RATE_LIMIT: z
-    .string()
-    .transform((value) => Number.parseInt(value, 10))
-    .default('2'),
-  RATE_LIMIT_TIME: z
-    .string()
-    .transform((value) => Number.parseInt(value, 10))
-    .default('3000'),
+  RATE_LIMIT: z.coerce.number().int().positive().default(2),
+  RATE_LIMIT_TIME: z.coerce.number().int().positive().default(3000),
   REDIS_HOST: z.string().default('redis'),
   REDIS_PASSWORD: z.string(),
-  REDIS_PORT: z
-    .string()
-    .transform((value) => Number.parseInt(value, 10))
-    .default('6379'),
+  REDIS_PORT: z.coerce.number().int().positive().default(6379),
   SAVEAPI_ORG_API_KEY: z.string().optional(),
   SENTRY_DSN: z.string().optional(),
   TELEGRAM_API_ROOT: z.string(),
