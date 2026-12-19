@@ -23,7 +23,7 @@ function retryAfterMs(response: Response, attempt: number): number {
   const retryAfter = Number(response.headers.get('retry-after'));
 
   if (Number.isFinite(retryAfter) && retryAfter >= 0) {
-    return retryAfter * 1000;
+    return Math.min(retryAfter * 1000, 10_000);
   }
 
   return Math.min(500 * 2 ** (attempt - 1), 10_000);

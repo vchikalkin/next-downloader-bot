@@ -1,6 +1,7 @@
 import * as sentry from '@sentry/node';
 import { ERR_GENERIC } from '@/constants/i18n';
 import type { Context } from '../../context';
+import { isExpectedTelegramChatError } from '../../helpers/telegram-errors';
 
 export function replyParams(messageId?: number) {
   if (!messageId) {
@@ -30,15 +31,31 @@ export async function deleteMessages(context: Context, messageIds: number[]) {
   }
 }
 
+const deleteRightsTtlMs = 5 * 60 * 1000;
+const deleteRightsCache = new Map<number, { canDelete: boolean; expiresAt: number }>();
+
 export async function canBotDeleteMessages(context: Context): Promise<boolean> {
   if (!context.chatId) {
     return false;
   }
 
+  const cached = deleteRightsCache.get(context.chatId);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.canDelete;
+  }
+
   try {
     const me = await context.api.getChatMember(context.chatId, context.me.id);
+    const canDelete =
+      me.status === 'creator' || (me.status === 'administrator' && me.can_delete_messages);
 
-    return me.status === 'creator' || (me.status === 'administrator' && me.can_delete_messages);
+    deleteRightsCache.set(context.chatId, {
+      canDelete,
+      expiresAt: Date.now() + deleteRightsTtlMs,
+    });
+
+    return canDelete;
   } catch {
     return false;
   }
@@ -62,7 +79,9 @@ export async function replyDownloadError(
     await context.reply(text, options);
   } catch (replyError: unknown) {
     // Groups without send-text rights: do not rethrow into errorHandler (double reply / Sentry loop).
-    sentry.captureException(replyError);
+    if (!isExpectedTelegramChatError(replyError)) {
+      sentry.captureException(replyError);
+    }
   }
 }
 

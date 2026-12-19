@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { extractDownloadableUrls } from './extract';
+import { extractDownloadableUrls, mediaIdentity } from './extract';
 
 const text =
   'see https://www.instagram.com/reel/ABC123/ and https://www.youtube.com/watch?v=dQw4w9WgXcQ later';
@@ -30,6 +30,40 @@ assert.equal(
   ).length,
   2,
 );
+
+const watchA = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const watchB = 'https://www.youtube.com/watch?v=oHg5SJYRHA0';
+
+assert.equal(extractDownloadableUrls(`${watchA} ${watchB}`).length, 2);
+assert.equal(mediaIdentity(watchA), 'youtube:dQw4w9WgXcQ');
+assert.equal(mediaIdentity(watchB), 'youtube:oHg5SJYRHA0');
+assert.notEqual(mediaIdentity(watchA), mediaIdentity(watchB));
+assert.equal(mediaIdentity(`${watchA}&t=12`), mediaIdentity(watchA));
+assert.equal(mediaIdentity('https://youtu.be/dQw4w9WgXcQ'), mediaIdentity(watchA));
+assert.equal(
+  mediaIdentity('https://www.tiktok.com/@user/video/7123456789012345678?is_from_webapp=1'),
+  'tiktok:7123456789012345678',
+);
+assert.equal(mediaIdentity(withoutSlash), mediaIdentity(withQuery));
+
+const storyUrl = 'https://www.instagram.com/stories/someuser/1234567890/';
+const storyLinks = extractDownloadableUrls(`watch ${storyUrl} please`);
+
+assert.equal(storyLinks.length, 1);
+assert.equal(storyLinks[0]?.url, storyUrl);
+assert.equal(mediaIdentity(storyUrl), 'instagram:story:1234567890');
+assert.equal(
+  extractDownloadableUrls(
+    'https://www.instagram.com/stories/someuser/1234567890/ https://www.instagram.com/stories/other/9876543210/',
+  ).length,
+  2,
+);
+assert.deepEqual(extractDownloadableUrls('https://www.instagram.com/stories/someuser/'), []);
+assert.equal(
+  extractDownloadableUrls('https://www.instagram.com/stories/highlights/17854360229135492/').length,
+  1,
+);
+assert.equal(extractDownloadableUrls('https://www.instagram.com/reel/ABC123/').length, 1);
 
 // Callers take [0] only
 assert.equal(links[0]?.url.includes('instagram.com'), true);

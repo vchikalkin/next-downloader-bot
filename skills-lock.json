@@ -21,12 +21,6 @@
       "source": "JuliusBrussee/caveman",
       "sourceType": "github"
     },
-    "code-review": {
-      "computedHash": "01451680bee1eec827067cff76ef6c64541bbfe08646e87fcd8f08d47e643e10",
-      "skillPath": "skills/engineering/code-review/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
     "codebase-design": {
       "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
@@ -102,6 +96,13 @@
       "source": "dietrichgebert/ponytail",
       "sourceType": "github"
     },
+    "ponytail-audit": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
     "ponytail-review": {
       "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
       "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
@@ -130,6 +131,13 @@
       "source": "Jeffallan/claude-skills",
       "sourceType": "github"
     },
+    "security-audit": {
+      "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+      "computedHash": "df23e2827245d1e3128c698319ab88fbda0837053ba5d91ef08df8e4bb3211f7",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github"
+    },
     "sentry-node-sdk": {
       "computedHash": "9cd5be5a1ed743326ee20d2ec0252e74f2a538d8abb742bc6ddf8ff12183c0e6",
       "skillPath": "skills-legacy/sentry-node-sdk/SKILL.md",
@@ -147,6 +155,13 @@
       "computedHash": "02a5b429945020ed8a5ed4024d57384258c2596f09ab42c3e7498a8a43ec1c36",
       "skillPath": "SKILL.md",
       "source": "hardikpandya/stop-slop",
+      "sourceType": "github"
+    },
+    "supply-chain-risk-auditor": {
+      "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "computedHash": "8a15fe1e5cb75e02781bcf4d823a3ea32095c2e16c964c49182312f666aff866",
+      "skillPath": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/SKILL.md",
+      "source": "trailofbits/skills",
       "sourceType": "github"
     },
     "surgical-patch": {

@@ -80,10 +80,10 @@ async function findLargestVideoFile(dir: string): Promise<string> {
   return videoFile.path;
 }
 
-async function copyInstagramCookies(dir: string): Promise<string | undefined> {
+async function copyCookiesForDomain(dir: string, domain: string): Promise<string | undefined> {
   const sourcePath = cookiesFilePath();
 
-  if (!sourcePath || !(await cookieHeader('instagram.com'))) {
+  if (!sourcePath || !(await cookieHeader(domain))) {
     return undefined;
   }
 
@@ -99,12 +99,17 @@ async function copyInstagramCookies(dir: string): Promise<string | undefined> {
   }
 }
 
-async function assertUrlDuration(url: string): Promise<void> {
+function cookieArgs(cookiesPath: string | undefined): string[] {
+  return cookiesPath ? ['--cookies', cookiesPath] : [];
+}
+
+async function assertUrlDuration(url: string, cookiesPath?: string): Promise<void> {
   const raw = await runYtDlp([
     '--print',
     'duration',
     '--force-ipv4',
     '--no-playlist',
+    ...cookieArgs(cookiesPath),
     url,
   ]);
   const duration = Number(raw.trim());
@@ -113,12 +118,13 @@ async function assertUrlDuration(url: string): Promise<void> {
 }
 
 export async function downloadToFile(url: string, outDir?: string): Promise<string> {
-  await assertUrlDuration(url);
-
   const dir = outDir ?? (await mkdtemp(join(tmpdir(), 'yt-dlp-')));
   const outputTemplate = join(dir, '%(id)s.%(ext)s');
+  const tempCookies = await copyCookiesForDomain(dir, 'youtube.com');
 
   try {
+    await assertUrlDuration(url, tempCookies);
+
     await runYtDlp([
       '-f',
       YOUTUBE_FORMAT,
@@ -130,6 +136,7 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
       'mp4',
       '--max-filesize',
       String(MAX_DOWNLOAD_BYTES),
+      ...cookieArgs(tempCookies),
       '-o',
       outputTemplate,
       url,
@@ -147,7 +154,7 @@ export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoRes
   const outputTemplate = join(dir, '%(id)s.%(ext)s');
 
   try {
-    const tempCookies = await copyInstagramCookies(dir);
+    const tempCookies = await copyCookiesForDomain(dir, 'instagram.com');
     const stdout = await runYtDlp([
       '--no-update',
       '--playlist-items',

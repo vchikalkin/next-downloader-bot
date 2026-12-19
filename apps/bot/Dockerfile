@@ -27,14 +27,22 @@ COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=pruner /app/out/pnpm-workspace.yaml ./pnpm-workspace.yaml
 
-RUN --mount=type=cache,id=pnpm,target=~/.pnpm-store pnpm install --prod --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=~/.pnpm-store pnpm install --frozen-lockfile
 
 COPY --from=pruner /app/out/full/ .
 
 COPY turbo.json turbo.json
-COPY .env .env
+
+# Build-time placeholders only. Runtime env comes from Compose. Do not copy host .env.
+RUN printf '%s\n' \
+    'BOT_TOKEN=build' \
+    'TELEGRAM_API_ROOT=http://localhost:8081' \
+    'REDIS_PASSWORD=build' \
+    'DONATE_LINK=https://example.com' \
+    > .env
 
 RUN dotenv -e .env turbo run build --filter=${PROJECT}...
+RUN rm -f .env
 RUN --mount=type=cache,id=pnpm,target=~/.pnpm-store pnpm prune --prod --no-optional
 RUN rm -rf ./**/*/src
 

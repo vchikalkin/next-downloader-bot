@@ -7,6 +7,7 @@
     "build": "tsup",
     "dev": "dotenv -e ../../.env.local tsx watch src/index.ts",
     "start": "node dist/index.cjs",
+    "test": "tsx src/run-selfchecks.ts",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "lint-staged": "lint-staged"
@@ -35,9 +36,7 @@
     "pino": "^9.9.0",
     "pino-pretty": "^13.1.1",
     "radashi": "^12.6.2",
-    "tsup": "^8.5.0",
-    "typescript": "catalog:",
-    "undici": "^8.10.2",
+    "undici": "^8.14.1",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -45,6 +44,8 @@
     "@repo/lint-staged-config": "workspace:*",
     "dotenv-cli": "catalog:",
     "lint-staged": "catalog:",
-    "tsx": "^4.20.4"
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.4",
+    "typescript": "catalog:"
   }
 }

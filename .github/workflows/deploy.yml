@@ -9,8 +9,36 @@ on:
   workflow_dispatch:
 
 jobs:
+  check:
+    name: Lint and selfchecks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm --filter bot lint -- --max-warnings 0
+
+      - name: Selfchecks
+        run: pnpm --filter bot test
+
   build-and-push:
     name: Build and Push to Docker Hub
+    needs: check
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
@@ -62,7 +90,7 @@ jobs:
 
       - name: Ensure next-downloader-bot directory exists on VPS
         run: |
-          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p /home/${{ secrets.VPS_USER }}/next-downloader-bot"
+          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p /home/${{ secrets.VPS_USER }}/next-downloader-bot"
 
       - name: Require SaveAPI key
         env:
@@ -89,7 +117,7 @@ jobs:
           echo "SAVEAPI_ORG_API_KEY=${{ secrets.SAVEAPI_ORG_API_KEY }}" >> .env
 
       - name: Copy .env to VPS via SCP
-        uses: appleboy/scp-action@master
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -99,7 +127,7 @@ jobs:
           target: '/home/${{ secrets.VPS_USER }}/next-downloader-bot/'
 
       - name: Copy docker-compose.yml to VPS via SCP
-        uses: appleboy/scp-action@master
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -110,10 +138,10 @@ jobs:
 
       - name: Login and deploy on VPS
         run: |
-          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
             cd /home/${{ secrets.VPS_USER }}/next-downloader-bot && \
             if [ ! -f cookies.txt ]; then printf '%s\n' '# Netscape HTTP Cookie File' > cookies.txt; fi && \
-            sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} -p ${{ secrets.DOCKERHUB_TOKEN }} && \
+            echo '${{ secrets.DOCKERHUB_TOKEN }}' | sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin && \
             sudo docker compose pull && \
             sudo docker compose down && \
             sudo docker compose up -d

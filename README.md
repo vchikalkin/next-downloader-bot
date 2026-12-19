@@ -120,11 +120,11 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `SENTRY_DSN` | no | | Sentry DSN |
 | `YTDLP_PATH` | no | | Path to `yt-dlp` binary if not on `PATH` |
 | `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram fallback after yt-dlp and the built-in resolver fail. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
-| `COOKIES_FILE` | no | | Path to Netscape `cookies.txt` (Instagram login-wall) |
+| `COOKIES_FILE` | no | | Path to Netscape `cookies.txt` (Instagram login-wall; YouTube yt-dlp uses `.youtube.com` cookies from the same file when present) |
 
 ### Cookies for Instagram login-wall
 
-Compose always mounts `./cookies.txt:/cookies.txt:ro` and production deploy sets `COOKIES_FILE=/cookies.txt`. An empty placeholder is created on the VPS only if the file is missing — your real cookies are never overwritten by CI. Without session cookies, public Instagram still works. YouTube does not use this file.
+Compose always mounts `./cookies.txt:/cookies.txt:ro` and production deploy sets `COOKIES_FILE=/cookies.txt`. An empty placeholder is created on the VPS only if the file is missing — your real cookies are never overwritten by CI. Without session cookies, public Instagram still works. YouTube yt-dlp uses `.youtube.com` cookies from the same file when they are present.
 
 1. Use a throwaway Instagram account (not your main one).
 2. Export Netscape cookies with a browser extension (e.g. Get cookies.txt LOCALLY) for `instagram.com`.
