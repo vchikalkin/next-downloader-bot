@@ -1,78 +1,63 @@
 import assert from 'node:assert/strict';
+import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
 import {
-  ERR_INVALID_INSTAGRAM_RESPONSE,
-  ERR_VIDEO_DURATION_EXCEEDED,
-} from '@/constants/i18n';
-import { isInstagramDownloadFailure, pickInstagramSaveApiMedia } from './instagram-saveapi';
+  parseInstagramSaveApiMedia,
+  shouldFallbackInstagramToSaveApi,
+} from './instagram-saveapi';
+import { instagramSaveApiAttempts, youtubeSaveApiAttempts } from './saveapi';
 
-assert.equal(isInstagramDownloadFailure(new Error(ERR_INVALID_INSTAGRAM_RESPONSE)), true);
-assert.equal(isInstagramDownloadFailure(new Error('download failed: 403')), true);
-assert.equal(isInstagramDownloadFailure(new Error('download timed out')), true);
-assert.equal(isInstagramDownloadFailure(new Error('fetch failed')), true);
-assert.equal(isInstagramDownloadFailure(new Error('fetch failed (ECONNRESET)')), true);
-assert.equal(isInstagramDownloadFailure(new Error(ERR_VIDEO_DURATION_EXCEEDED)), false);
+assert.equal(instagramSaveApiAttempts, 1);
+assert.equal(youtubeSaveApiAttempts, 1);
+
+assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_INVALID_INSTAGRAM_RESPONSE), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('download failed: 403'), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('download timed out'), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('fetch failed'), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_VIDEO_DURATION_EXCEEDED), true), false);
 assert.equal(
-  isInstagramDownloadFailure(new Error('download failed: exceeds 52428800 bytes')),
+  shouldFallbackInstagramToSaveApi(new Error('download failed: exceeds 52428800 bytes'), true),
   false,
 );
-assert.equal(isInstagramDownloadFailure(new Error('saveapi duration unknown')), false);
-assert.equal(isInstagramDownloadFailure('boom'), false);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('saveapi duration unknown'), true), false);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_INVALID_INSTAGRAM_RESPONSE), false), false);
 
-assert.deepEqual(
-  pickInstagramSaveApiMedia({
-    medias: [
-      { type: 'video', url: 'https://cdn.example/reel.mp4' },
-      { type: 'image', url: 'https://cdn.example/cover.jpg' },
-    ],
-    meta: { duration: 14, text: 'reel caption' },
-    type: 'video',
-  }),
-  {
-    caption: 'reel caption',
-    images: [],
-    videoDuration: 14,
-    videoUrl: 'https://cdn.example/reel.mp4',
-  },
-);
-
-assert.deepEqual(
-  pickInstagramSaveApiMedia({
-    medias: [
-      { type: 'image', url: 'https://cdn.example/1.jpg' },
-      { type: 'image', url: 'https://cdn.example/2.jpg' },
-    ],
-    meta: { title: 'photo post' },
-    type: 'image',
-  }),
-  {
-    caption: 'photo post',
-    images: ['https://cdn.example/1.jpg', 'https://cdn.example/2.jpg'],
-    videoDuration: null,
-    videoUrl: null,
-  },
-);
-
-assert.deepEqual(
-  pickInstagramSaveApiMedia({
-    medias: [
-      { type: 'image', url: 'https://cdn.example/1.jpg' },
-      { type: 'video', url: 'https://cdn.example/clip.mp4' },
-      { type: 'image', url: 'https://cdn.example/2.jpg' },
-    ],
-    meta: { duration: 8, title: 'album' },
-    type: 'album',
-  }),
-  {
-    caption: 'album',
-    images: [],
-    videoDuration: 8,
-    videoUrl: 'https://cdn.example/clip.mp4',
-  },
-);
-
-assert.deepEqual(pickInstagramSaveApiMedia({ medias: [] }), {
-  caption: undefined,
-  images: [],
-  videoDuration: null,
-  videoUrl: null,
+const video = parseInstagramSaveApiMedia({
+  medias: [
+    { type: 'video', url: 'https://cdn.example/video.mp4' },
+    { type: 'image', url: 'https://cdn.example/cover.jpg' },
+  ],
+  meta: { duration: 17, text: 'reel caption' },
 });
+
+assert.equal(video.videoUrl, 'https://cdn.example/video.mp4');
+assert.deepEqual(video.images, ['https://cdn.example/cover.jpg']);
+assert.equal(video.durationSeconds, 17);
+assert.equal(video.caption, 'reel caption');
+
+const ranked = parseInstagramSaveApiMedia({
+  medias: [
+    { type: 'video', url: 'https://cdn.example/480.mp4', width: 480 },
+    { type: 'video', url: 'https://cdn.example/720.mp4', width: 720 },
+    { type: 'video', url: 'https://cdn.example/1080.mp4', width: 1080 },
+  ],
+});
+
+assert.equal(ranked.videoUrl, 'https://cdn.example/720.mp4');
+
+const album = parseInstagramSaveApiMedia({
+  medias: [
+    { type: 'image', url: 'https://cdn.example/1.jpg' },
+    { type: 'image', url: 'https://cdn.example/2.jpg' },
+  ],
+  meta: { duration: null, title: 'album caption' },
+});
+
+assert.equal(album.videoUrl, null);
+assert.deepEqual(album.images, ['https://cdn.example/1.jpg', 'https://cdn.example/2.jpg']);
+assert.equal(album.durationSeconds, null);
+assert.equal(album.caption, 'album caption');
+
+const empty = parseInstagramSaveApiMedia({ medias: [{ type: 'audio', url: 'https://cdn.example/a.mp3' }] });
+
+assert.equal(empty.videoUrl, null);
+assert.deepEqual(empty.images, []);

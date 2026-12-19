@@ -1,25 +1,97 @@
+import { rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import {
-  asNumber,
-  asString,
-  browserUserAgent,
-  downloadToTempFile,
-  isRecord,
-} from './extract';
-import type { InstagramDownloadResult } from './instagram';
-import { saveApiJson } from './saveapi';
-import { assertMaxVideoDuration } from './video-duration';
+import { asNumber, asString, browserUserAgent, downloadToTempFile, isRecord } from './extract';
+import { instagramSaveApiAttempts, saveApiJson } from './saveapi';
+import { assertMaxVideoDuration, probeDurationSeconds } from './video-duration';
+
+/** Same target as the built-in Instagram resolver. */
+const preferredWidth = 720;
 
 export interface InstagramSaveApiMedia {
   caption?: string;
+  durationSeconds: number | null;
   images: string[];
-  videoDuration: number | null;
   videoUrl: string | null;
 }
 
-/** True only when the current Instagram path failed to fetch media, not a product limit. */
-export function isInstagramDownloadFailure(error: unknown): boolean {
-  if (!(error instanceof Error) || error.message === ERR_VIDEO_DURATION_EXCEEDED) {
+interface SaveApiVideoCandidate {
+  url: string;
+  width: number | null;
+}
+
+function pickSaveApiVideoUrl(videos: SaveApiVideoCandidate[]): string | null {
+  if (videos.length === 0) {
+    return null;
+  }
+
+  let best = videos[0] ?? null;
+
+  for (const candidate of videos) {
+    if (candidate.width === null || candidate.width <= 0) {
+      continue;
+    }
+
+    const bestWidth = best?.width ?? null;
+
+    if (
+      bestWidth === null ||
+      bestWidth <= 0 ||
+      Math.abs(candidate.width - preferredWidth) < Math.abs(bestWidth - preferredWidth)
+    ) {
+      best = candidate;
+    }
+  }
+
+  return best?.url ?? null;
+}
+
+export function parseInstagramSaveApiMedia(payload: Record<string, unknown>): InstagramSaveApiMedia {
+  const medias = Array.isArray(payload.medias) ? payload.medias : [];
+  const images: string[] = [];
+  const videos: SaveApiVideoCandidate[] = [];
+
+  for (const item of medias) {
+    if (!isRecord(item)) {
+      continue;
+    }
+
+    const mediaUrl = asString(item.url);
+    const mediaType = asString(item.type);
+
+    if (!mediaUrl || !mediaType) {
+      continue;
+    }
+
+    if (mediaType === 'video') {
+      videos.push({ url: mediaUrl, width: asNumber(item.width) });
+      continue;
+    }
+
+    if (mediaType === 'image') {
+      images.push(mediaUrl);
+    }
+  }
+
+  const videoUrl = pickSaveApiVideoUrl(videos);
+
+  const meta = isRecord(payload.meta) ? payload.meta : null;
+  const caption = meta ? (asString(meta.text) ?? asString(meta.title) ?? undefined) : undefined;
+
+  return {
+    caption,
+    durationSeconds: meta ? asNumber(meta.duration) : null,
+    images,
+    videoUrl,
+  };
+}
+
+export function shouldFallbackInstagramToSaveApi(error: unknown, hasSaveApiKey: boolean): boolean {
+  if (!hasSaveApiKey || !(error instanceof Error)) {
+    return false;
+  }
+
+  if (error.message === ERR_VIDEO_DURATION_EXCEEDED) {
     return false;
   }
 
@@ -35,77 +107,43 @@ export function isInstagramDownloadFailure(error: unknown): boolean {
   );
 }
 
-export function pickInstagramSaveApiMedia(payload: Record<string, unknown>): InstagramSaveApiMedia {
-  const medias = Array.isArray(payload.medias) ? payload.medias.filter(isRecord) : [];
-  const videos: string[] = [];
-  const images: string[] = [];
+export async function downloadInstagramViaSaveApi(url: string): Promise<{
+  caption?: string;
+  filePath?: string;
+  images: string[];
+}> {
+  const payload = await saveApiJson('/instagram', { url }, instagramSaveApiAttempts);
+  const media = parseInstagramSaveApiMedia(payload);
 
-  for (const item of medias) {
-    const mediaUrl = asString(item.url);
-
-    if (!mediaUrl) {
-      continue;
+  if (media.videoUrl) {
+    if (media.durationSeconds !== null) {
+      assertMaxVideoDuration(media.durationSeconds);
     }
 
-    const type = asString(item.type);
+    const filePath = await downloadToTempFile(
+      {
+        headers: { 'user-agent': browserUserAgent() },
+        url: media.videoUrl,
+      },
+      'mp4',
+      instagramSaveApiAttempts,
+    );
 
-    if (type === 'video') {
-      videos.push(mediaUrl);
-    } else if (type === 'image') {
-      images.push(mediaUrl);
-    }
-  }
-
-  const meta = isRecord(payload.meta) ? payload.meta : null;
-  const caption = meta ? (asString(meta.text) ?? asString(meta.title) ?? undefined) : undefined;
-  const videoDuration = meta ? asNumber(meta.duration) : null;
-
-  // Current Instagram path sends the first video and drops carousel photos.
-  return {
-    caption,
-    images: videos.length > 0 ? [] : images,
-    videoDuration,
-    videoUrl: videos[0] ?? null,
-  };
-}
-
-export async function downloadInstagramViaSaveApi(url: string): Promise<InstagramDownloadResult> {
-  for (let attempt = 1; attempt <= 2; attempt = attempt + 1) {
-    const picked = pickInstagramSaveApiMedia(await saveApiJson('/instagram', { url }));
-
-    if (picked.videoUrl) {
-      if (picked.videoDuration === null) {
-        throw new Error('saveapi duration unknown');
-      }
-
-      assertMaxVideoDuration(picked.videoDuration);
-
+    if (media.durationSeconds === null) {
       try {
-        const filePath = await downloadToTempFile({
-          headers: { 'user-agent': browserUserAgent() },
-          url: picked.videoUrl,
-        });
-
-        return { caption: picked.caption, filePath, images: picked.images };
+        assertMaxVideoDuration(await probeDurationSeconds(filePath));
       } catch (error) {
-        const isExpired =
-          error instanceof Error &&
-          (error.message.includes('410') || error.message.includes('403'));
-
-        if (attempt === 1 && isExpired) {
-          continue;
-        }
-
+        await rm(dirname(filePath), { force: true, recursive: true }).catch(() => undefined);
         throw error;
       }
     }
 
-    if (picked.images.length === 0) {
-      throw new Error('saveapi missing instagram media');
-    }
-
-    return { caption: picked.caption, images: picked.images };
+    return { caption: media.caption, filePath, images: [] };
   }
 
-  throw new Error('saveapi download failed');
+  if (media.images.length === 0) {
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+  }
+
+  return { caption: media.caption, images: media.images };
 }

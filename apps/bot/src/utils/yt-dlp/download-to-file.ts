@@ -1,22 +1,17 @@
-import { execFile } from 'node:child_process';
 import { copyFile, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
 import { cookieHeader, cookiesFilePath } from '../cookies';
 import { asNumber, asString, isRecord } from '../extract';
-import { assertMaxVideoDuration } from '../video-duration';
+import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 import { runYtDlp } from './yt-dlp';
-
-const execFileAsync = promisify(execFile);
 
 // Adaptive + -S res:360: height<=360 alone keeps 144p on vertical Shorts (height is the long edge).
 const YOUTUBE_FORMAT = 'bv*+ba/b[height<=360]/b[width<=360]/18/worst';
 const YOUTUBE_FORMAT_SORT = 'res:360';
 const INSTAGRAM_FORMAT =
   'b[height<=720][ext=mp4]/b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b/best';
-const FFPROBE_TIMEOUT_MS = 15_000;
 
 export interface YtDlpVideoResult {
   caption?: string;
@@ -51,29 +46,6 @@ export function parseYtDlpMeta(stdout: string): { caption?: string; duration: nu
   }
 
   return { duration: null };
-}
-
-async function probeDurationSeconds(filePath: string): Promise<number | null> {
-  try {
-    const { stdout } = await execFileAsync(
-      'ffprobe',
-      [
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'default=noprint_wrappers=1:nokey=1',
-        filePath,
-      ],
-      { timeout: FFPROBE_TIMEOUT_MS },
-    );
-    const parsed = Number(stdout.trim());
-
-    return Number.isFinite(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
 }
 
 async function findLargestVideoFile(dir: string): Promise<string> {
@@ -180,6 +152,14 @@ export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoRes
       '--no-update',
       '--playlist-items',
       '1',
+      '--retries',
+      '0',
+      '--fragment-retries',
+      '0',
+      '--extractor-retries',
+      '0',
+      '--file-access-retries',
+      '0',
       '--force-ipv4',
       '--max-filesize',
       String(MAX_DOWNLOAD_BYTES),

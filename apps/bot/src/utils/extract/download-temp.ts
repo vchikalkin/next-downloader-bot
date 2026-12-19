@@ -28,10 +28,15 @@ function describeFetchError(error: unknown): string {
   return error.message;
 }
 
-async function fetchToFile(url: string, filePath: string, headers: Record<string, string>): Promise<void> {
+async function fetchToFile(
+  url: string,
+  filePath: string,
+  headers: Record<string, string>,
+  attempts: number,
+): Promise<void> {
   try {
     await retry(() => downloadUrlToFile(url, filePath, headers, DOWNLOAD_TIMEOUT_MS), {
-      retries: DOWNLOAD_ATTEMPTS,
+      retries: attempts,
       /** Size limit / hard fail — retrying the same URL will not help. */
       retryCondition: (error) => {
         return !(
@@ -45,12 +50,16 @@ async function fetchToFile(url: string, filePath: string, headers: Record<string
   }
 }
 
-export async function downloadToTempFile(stream: StreamRef, extension = 'mp4'): Promise<string> {
+export async function downloadToTempFile(
+  stream: StreamRef,
+  extension = 'mp4',
+  attempts = DOWNLOAD_ATTEMPTS,
+): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'extract-'));
   const filePath = join(dir, `media.${extension}`);
 
   try {
-    await fetchToFile(stream.url, filePath, stream.headers);
+    await fetchToFile(stream.url, filePath, stream.headers, attempts);
 
     return filePath;
   } catch (error) {

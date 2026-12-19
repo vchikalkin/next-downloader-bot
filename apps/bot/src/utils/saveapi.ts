@@ -3,8 +3,12 @@ import { sleep } from './retry';
 
 const saveApiBase = 'https://api.saveapi.org/v1';
 const saveApiJsonTimeoutMs = 60_000;
-const saveApiJsonAttempts = 3;
 const saveApiNet = createNet(undefined, saveApiJsonTimeoutMs);
+
+/** Instagram is a fallback: one paid resolve, then stop. */
+export const instagramSaveApiAttempts = 1;
+/** YouTube SaveAPI: one attempt, then yt-dlp. */
+export const youtubeSaveApiAttempts = 1;
 
 export function saveApiKey(): string | undefined {
   // ponytail: read process.env so selfcheck can import helpers without loading env schema
@@ -36,6 +40,7 @@ function isRetryableSaveApiFailure(status: number, code: string | null): boolean
 export async function saveApiJson(
   path: string,
   params: Record<string, string>,
+  attempts: number,
 ): Promise<Record<string, unknown>> {
   const key = saveApiKey();
 
@@ -51,7 +56,7 @@ export async function saveApiJson(
 
   let lastError: Error | undefined;
 
-  for (let attempt = 1; attempt <= saveApiJsonAttempts; attempt = attempt + 1) {
+  for (let attempt = 1; attempt <= attempts; attempt = attempt + 1) {
     let response: Response;
 
     try {
@@ -63,7 +68,7 @@ export async function saveApiJson(
     } catch (error) {
       lastError = error instanceof Error ? error : new Error('saveapi request failed');
 
-      if (attempt < saveApiJsonAttempts) {
+      if (attempt < attempts) {
         await sleep(Math.min(500 * 2 ** (attempt - 1), 10_000));
         continue;
       }
@@ -82,7 +87,7 @@ export async function saveApiJson(
 
       lastError = new Error(`saveapi failed: ${code ?? String(response.status)}`);
 
-      if (attempt < saveApiJsonAttempts && isRetryableSaveApiFailure(response.status, code)) {
+      if (attempt < attempts && isRetryableSaveApiFailure(response.status, code)) {
         await sleep(retryAfterMs(response, attempt));
         continue;
       }
@@ -90,7 +95,7 @@ export async function saveApiJson(
       throw lastError;
     }
 
-    if (attempt < saveApiJsonAttempts && (response.status === 429 || response.status >= 500)) {
+    if (attempt < attempts && (response.status === 429 || response.status >= 500)) {
       await sleep(retryAfterMs(response, attempt));
       continue;
     }

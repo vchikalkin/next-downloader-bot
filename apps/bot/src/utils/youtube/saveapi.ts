@@ -1,15 +1,19 @@
+import { rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
 import { asNumber, asString, downloadToTempFile, isRecord } from '../extract';
-import { saveApiJson } from '../saveapi';
-import { assertMaxVideoDuration } from '../video-duration';
+import { saveApiJson, saveApiKey, youtubeSaveApiAttempts } from '../saveapi';
+import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 
-const preferredMaxHeight = 480;
 /** Cap at 480p: Telegram budget is ~50MB and 720p is heavier than Shorts need. */
+const preferredMaxHeight = 480;
 
 export interface YoutubeFormatSize {
   fileSize: number | null;
   quality: string;
 }
+
+export { saveApiKey };
 
 function qualityHeight(quality: string): number | null {
   const height = Number.parseInt(quality, 10);
@@ -130,16 +134,8 @@ function knownDurationSeconds(...values: unknown[]): number | null {
   return null;
 }
 
-function assertSaveApiDuration(durationSeconds: number | null): void {
-  if (durationSeconds === null) {
-    throw new Error('saveapi duration unknown');
-  }
-
-  assertMaxVideoDuration(durationSeconds);
-}
-
 export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
-  const info = await saveApiJson('/youtube/info', { url });
+  const info = await saveApiJson('/youtube/info', { url }, youtubeSaveApiAttempts);
   const infoDuration = knownDurationSeconds(info.duration_seconds);
 
   if (infoDuration !== null) {
@@ -147,29 +143,29 @@ export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
   }
 
   const quality = pickYoutubeQuality(parseFormats(info.formats));
+  const created = await saveApiJson('/youtube/create', { quality, url }, youtubeSaveApiAttempts);
+  const fileUrl = asString(created.url);
 
-  for (let attempt = 1; attempt <= 2; attempt = attempt + 1) {
-    const created = await saveApiJson('/youtube/create', { quality, url });
-    const fileUrl = asString(created.url);
+  if (!fileUrl) {
+    throw new Error('saveapi missing download url');
+  }
 
-    if (!fileUrl) {
-      throw new Error('saveapi missing download url');
-    }
+  const knownDuration = knownDurationSeconds(created.duration_seconds, info.duration_seconds);
 
-    assertSaveApiDuration(knownDurationSeconds(created.duration_seconds, info.duration_seconds));
+  if (knownDuration !== null) {
+    assertMaxVideoDuration(knownDuration);
+  }
 
+  const filePath = await downloadToTempFile({ headers: {}, url: fileUrl }, 'mp4', youtubeSaveApiAttempts);
+
+  if (knownDuration === null) {
     try {
-      return await downloadToTempFile({ headers: {}, url: fileUrl });
+      assertMaxVideoDuration(await probeDurationSeconds(filePath));
     } catch (error) {
-      const isExpired = error instanceof Error && error.message.includes('410');
-
-      if (attempt === 1 && isExpired) {
-        continue;
-      }
-
+      await rm(dirname(filePath), { force: true, recursive: true }).catch(() => undefined);
       throw error;
     }
   }
 
-  throw new Error('saveapi download failed');
+  return filePath;
 }
