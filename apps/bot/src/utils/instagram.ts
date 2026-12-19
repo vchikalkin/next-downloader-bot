@@ -91,8 +91,17 @@ function shortcode(input: string): string {
   return code;
 }
 
+function instagramPathKind(url: string): string | undefined {
+  return asUrl(url).pathname.split('/').find(Boolean);
+}
+
 function isInstagramStoryUrl(url: string): boolean {
-  return asUrl(url).pathname.split('/').find(Boolean) === 'stories';
+  return instagramPathKind(url) === 'stories';
+}
+
+/** A `/p/` URL may be a photo, a video, or a carousel. */
+function isInstagramPostUrl(url: string): boolean {
+  return instagramPathKind(url) === 'p';
 }
 
 function selectVersion(value: unknown, preferredWidth: number): string | null {
@@ -683,21 +692,24 @@ async function resolveInstagramMedia(
 }
 
 async function downloadInstagramWithCurrentMethod(url: string): Promise<InstagramDownloadResult> {
-  try {
-    const video = await downloadInstagramVideo(url);
+  // /p/ may be photos. The built-in resolver handles photos and videos; yt-dlp does not.
+  if (!isInstagramPostUrl(url)) {
+    try {
+      const video = await downloadInstagramVideo(url);
 
-    return { caption: video.caption, filePath: video.filePath, images: [] };
-  } catch (error) {
-    // yt-dlp is missing, rate-limited, or has no video (photo post). Built-in resolver below.
-    logger.warn(
-      { error: error instanceof Error ? error.message : String(error), url },
-      'yt-dlp Instagram download failed, trying built-in resolver',
-    );
-  }
+      return { caption: video.caption, filePath: video.filePath, images: [] };
+    } catch (error) {
+      // yt-dlp is missing, rate-limited, or failed on a reel. Built-in resolver below.
+      logger.warn(
+        { error: error instanceof Error ? error.message : String(error), url },
+        'yt-dlp Instagram download failed, trying built-in resolver',
+      );
+    }
 
-  // Built-in resolvers fetch /p/{code}/. Stories need the original URL (yt-dlp / SaveAPI).
-  if (isInstagramStoryUrl(url)) {
-    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+    // Built-in resolvers fetch /p/{code}/. Stories need the original URL (yt-dlp / SaveAPI).
+    if (isInstagramStoryUrl(url)) {
+      throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+    }
   }
 
   const { authCookie, media } = await resolveInstagramMedia(url);

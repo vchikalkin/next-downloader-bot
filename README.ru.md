@@ -24,7 +24,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 | Платформа | Медиа | Заметки |
 |-----------|--------|---------|
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
-| Instagram | Reels, посты, IGTV, stories | Видео или карусели картинок. Если yt-dlp и встроенный резолвер не скачали пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
+| Instagram | Reels, посты, IGTV, stories | `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
 | YouTube | Видео и Shorts | [saveapi.org](https://saveapi.org/) 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **180 секунд** |
 
 Повторные URL кэшируются в Redis. Есть rate limit, i18n (en / ru), опциональный Sentry и Docker Compose для бота, Redis и локального Telegram Bot API.
@@ -119,7 +119,7 @@ pnpm start
 | `RATE_LIMIT_TIME` | нет | `3000` | Окно rate limit в мс |
 | `SENTRY_DSN` | нет | | Sentry DSN |
 | `YTDLP_PATH` | нет | | Путь к `yt-dlp`, если его нет в `PATH` |
-| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram — запасной путь после сбоя yt-dlp и встроенного резолвера. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
+| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
 | `COOKIES_FILE` | нет | | Путь к Netscape `cookies.txt` (Instagram login-wall; yt-dlp для YouTube берёт cookies `.youtube.com` из того же файла, если они есть) |
 
 ### Cookies для Instagram login-wall
