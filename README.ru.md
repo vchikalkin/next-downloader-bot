@@ -24,7 +24,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 | Платформа | Медиа | Заметки |
 |-----------|--------|---------|
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
-| Instagram | Reels, посты, IGTV, stories | Видео или карусели картинок |
+| Instagram | Reels, посты, IGTV, stories | yt-dlp, затем встроенный резолвер; [saveapi.org](https://saveapi.org/) только если скачать не удалось и задан `SAVEAPI_ORG_API_KEY` |
 | YouTube | Видео и Shorts | [saveapi.org](https://saveapi.org/) 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **180 секунд** |
 
 Повторные URL кэшируются в Redis. Есть rate limit, i18n (en / ru), опциональный Sentry и Docker Compose для бота, Redis и локального Telegram Bot API.
@@ -58,7 +58,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 - [grammY](https://grammy.dev/) — фреймворк Telegram-бота
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit и кэш медиа
 - [Zod](https://zod.dev/) — валидация env
-- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь
+- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY` ([yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь) и для Instagram только если текущее скачивание не удалось
 - [Pino](https://getpino.io/) — логи, опционально [Sentry](https://sentry.io/)
 
 ## Требования
@@ -119,7 +119,7 @@ pnpm start
 | `RATE_LIMIT_TIME` | нет | `3000` | Окно rate limit в мс |
 | `SENTRY_DSN` | нет | | Sentry DSN |
 | `YTDLP_PATH` | нет | | Путь к `yt-dlp`, если его нет в `PATH` |
-| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
+| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram берёт его только если текущее скачивание не удалось. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
 | `COOKIES_FILE` | нет | | Путь к Netscape `cookies.txt` (Instagram login-wall) |
 
 ### Cookies для Instagram login-wall

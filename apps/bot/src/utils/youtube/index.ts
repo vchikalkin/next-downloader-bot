@@ -1,7 +1,8 @@
 import * as sentry from '@sentry/node';
 import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { saveApiKey } from '../saveapi';
 import { downloadToFile } from '../yt-dlp';
-import { downloadYoutubeViaSaveApi, saveApiKey } from './saveapi';
+import { downloadYoutubeViaSaveApi } from './saveapi';
 
 export async function getYoutubeDownloadUrl(url: string) {
   if (saveApiKey()) {

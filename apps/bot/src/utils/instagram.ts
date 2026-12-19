@@ -1,4 +1,5 @@
-import { ERR_INVALID_INSTAGRAM_RESPONSE } from '@/constants/i18n';
+import * as sentry from '@sentry/node';
+import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
 import { cookieHeader, cookieValue, mergeCookieHeaders } from './cookies';
 import {
   asNumber,
@@ -13,8 +14,13 @@ import {
   navigationHeaders,
   type Net,
 } from './extract';
+import {
+  downloadInstagramViaSaveApi,
+  isInstagramDownloadFailure,
+} from './instagram-saveapi';
 import { logger } from './logger';
 import { retry } from './retry';
+import { saveApiKey } from './saveapi';
 import { assertMaxVideoDuration } from './video-duration';
 import { downloadInstagramVideo } from './yt-dlp';
 
@@ -663,7 +669,7 @@ async function resolveInstagramMedia(
   throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
 }
 
-export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+async function downloadInstagramLocally(url: string): Promise<InstagramDownloadResult> {
   try {
     const video = await downloadInstagramVideo(url);
 
@@ -709,4 +715,30 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
   }
 
   return { caption, images };
+}
+
+export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+  try {
+    return await downloadInstagramLocally(url);
+  } catch (error) {
+    if (!saveApiKey() || !isInstagramDownloadFailure(error)) {
+      throw error;
+    }
+
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), url },
+      'Instagram download failed, trying SaveAPI',
+    );
+
+    try {
+      return await downloadInstagramViaSaveApi(url);
+    } catch (saveApiError) {
+      if (saveApiError instanceof Error && saveApiError.message === ERR_VIDEO_DURATION_EXCEEDED) {
+        throw saveApiError;
+      }
+
+      sentry.captureException(saveApiError);
+      throw error;
+    }
+  }
 }
