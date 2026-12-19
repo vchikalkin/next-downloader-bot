@@ -7,7 +7,7 @@ import { code, expandableBlockquote, fmt } from '@grammyjs/parse-mode';
 import type { MessageEntity } from '@grammyjs/types';
 import { TTL_URLS } from '@/config/redis';
 import { browserUserAgent } from '@/utils/extract';
-import { mediaFetch } from '@/utils/extract/http';
+import { mediaFetch, readResponseBuffer } from '@/utils/extract/http';
 import { redis } from '@/utils/redis';
 import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
@@ -167,7 +167,7 @@ async function photoInput(url: string): Promise<InputFile | string> {
       return url;
     }
 
-    return new InputFile(Buffer.from(await response.arrayBuffer()), 'photo.jpg');
+    return new InputFile(await readResponseBuffer(response), 'photo.jpg');
   } catch {
     return url;
   }

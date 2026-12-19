@@ -29,6 +29,38 @@ function sizeLimitError(): Error {
   return new Error(`download failed: exceeds ${String(MAX_DOWNLOAD_BYTES)} bytes`);
 }
 
+export async function readResponseBuffer(
+  response: Response,
+  maxBytes = MAX_DOWNLOAD_BYTES,
+): Promise<Buffer> {
+  const contentLength = Number(response.headers.get('content-length'));
+
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+  }
+
+  if (!response.body) {
+    throw new Error('download failed: empty body');
+  }
+
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+
+  for await (const chunk of Readable.fromWeb(response.body as never)) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
+    bytes = bytes + buffer.length;
+
+    if (bytes > maxBytes) {
+      throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+    }
+
+    chunks.push(buffer);
+  }
+
+  return Buffer.concat(chunks);
+}
+
 export async function downloadUrlToFile(
   url: string,
   filePath: string,
