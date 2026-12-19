@@ -1,6 +1,5 @@
 import * as sentry from '@sentry/node';
 import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { cookieHeader, cookieValue, mergeCookieHeaders } from './cookies';
 import {
   asNumber,
   asString,
@@ -326,22 +325,9 @@ function inlineMedia(html: string, code: string): Json | null {
   return null;
 }
 
-function withAuthCookie(headers: Record<string, string>, authCookie: string | null): Record<string, string> {
-  if (!authCookie) {
-    return headers;
-  }
-
-  return { ...headers, cookie: mergeCookieHeaders(headers.cookie, authCookie) };
-}
-
-async function pageMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
+async function pageMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
   const response = await net(`https://www.instagram.com/p/${code}/`, {
-    headers: withAuthCookie(navigationHeaders(), authCookie),
+    headers: navigationHeaders(),
   });
 
   if (!response.ok) {
@@ -353,11 +339,11 @@ async function pageMedia(
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
 
-async function mediaId(net: Net, code: string, authCookie: string | null): Promise<string | null> {
+async function mediaId(net: Net, code: string): Promise<string | null> {
   const url = new URL('https://i.instagram.com/api/v1/oembed/');
 
   url.searchParams.set('url', `https://www.instagram.com/p/${code}/`);
-  const response = await net(url.href, { headers: withAuthCookie(mobileHeaders(), authCookie) }, 1);
+  const response = await net(url.href, { headers: mobileHeaders() }, 1);
 
   if (!response.ok) {
     return null;
@@ -368,10 +354,10 @@ async function mediaId(net: Net, code: string, authCookie: string | null): Promi
   return isRecord(payload) ? asString(payload.media_id) : null;
 }
 
-async function mobileInfo(net: Net, id: string, authCookie: string | null): Promise<Json | null> {
+async function mobileInfo(net: Net, id: string): Promise<Json | null> {
   const response = await net(
     `https://i.instagram.com/api/v1/media/${id}/info/`,
-    { headers: withAuthCookie(mobileHeaders(), authCookie) },
+    { headers: mobileHeaders() },
     1,
   );
 
@@ -386,19 +372,14 @@ async function mobileInfo(net: Net, id: string, authCookie: string | null): Prom
   return isRecord(first) ? first : null;
 }
 
-async function mobileMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
-  const id = await mediaId(net, code, authCookie);
+async function mobileMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
+  const id = await mediaId(net, code);
 
   if (!id) {
     return null;
   }
 
-  const media = await mobileInfo(net, id, authCookie);
+  const media = await mobileInfo(net, id);
 
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
@@ -423,14 +404,9 @@ function gqlShortcodeMedia(data: Json): Json | null {
   return isRecord(media) ? media : null;
 }
 
-async function embedMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
+async function embedMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
   const response = await net(`https://www.instagram.com/p/${code}/embed/captioned/`, {
-    headers: withAuthCookie(embedHeaders(), authCookie),
+    headers: embedHeaders(),
   });
 
   if (!response.ok) {
@@ -506,6 +482,27 @@ function randomToken(length = 8): string {
     .reduce((value, byte) => value + (byte % 36).toString(36), '');
 }
 
+function cookieValue(header: string | null, name: string): string | null {
+  if (!header) {
+    return null;
+  }
+
+  for (const part of header.split(';')) {
+    const trimmed = part.trim();
+    const separator = trimmed.indexOf('=');
+
+    if (separator <= 0) {
+      continue;
+    }
+
+    if (trimmed.slice(0, separator) === name) {
+      return trimmed.slice(separator + 1);
+    }
+  }
+
+  return null;
+}
+
 function instagramCookies(headers: Headers, fallback: Record<string, string | null>): string {
   const getter = (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
   const raw =
@@ -533,10 +530,9 @@ function instagramCookies(headers: Headers, fallback: Record<string, string | nu
 async function graphqlParams(
   net: Net,
   code: string,
-  authCookie: string | null,
 ): Promise<{ body: Record<string, string>; headers: Record<string, string> } | null> {
   const response = await net(`https://www.instagram.com/p/${code}/`, {
-    headers: withAuthCookie(embedHeaders(), authCookie),
+    headers: embedHeaders(),
   });
 
   if (!response.ok) {
@@ -550,7 +546,7 @@ async function graphqlParams(
   const push = entryObject('InstagramWebPushInfo', html);
   const lsd = entryObject('LSD', html)?.token ?? randomToken();
   const csrf = entryObject('InstagramSecurityConfig', html)?.csrf_token;
-  const guestCookie = instagramCookies(response.headers, {
+  const cookie = instagramCookies(response.headers, {
     csrftoken: asString(csrf),
     dpr: '2',
     ig_did: asString(polaris?.device_id),
@@ -558,8 +554,6 @@ async function graphqlParams(
     mid: asString(polaris?.machine_id),
     wd: '1280x720',
   });
-  const cookie = mergeCookieHeaders(guestCookie, authCookie);
-  const userId = cookieValue(authCookie, 'ds_user_id') ?? '0';
 
   return {
     body: {
@@ -577,8 +571,8 @@ async function graphqlParams(
       __spin_b: asString(site?.__spin_b) ?? 'trunk',
       __spin_r: asString(site?.__spin_r) ?? '1019933358',
       __spin_t: String(asNumber(site?.__spin_t) ?? Math.floor(Date.now() / 1000)),
-      __user: userId,
-      av: userId,
+      __user: '0',
+      av: '0',
       dpr: '2',
       jazoest: String(queryNumber('jazoest', html) ?? Math.floor(Math.random() * 10_000)),
       lsd: asString(lsd) ?? randomToken(),
@@ -594,13 +588,8 @@ async function graphqlParams(
   };
 }
 
-async function graphqlMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
-  const params = await graphqlParams(net, code, authCookie);
+async function graphqlMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
+  const params = await graphqlParams(net, code);
 
   if (!params) {
     return null;
@@ -623,7 +612,7 @@ async function graphqlMedia(
   const response = await net('https://www.instagram.com/graphql/query', {
     body,
     headers: {
-      ...withAuthCookie(embedHeaders(), authCookie),
+      ...embedHeaders(),
       ...params.headers,
       'X-FB-Friendly-Name': 'PolarisPostActionLoadPostQueryQuery',
       'X-Requested-With': 'XMLHttpRequest',
@@ -643,48 +632,40 @@ async function graphqlMedia(
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
 
-async function resolveInstagramMedia(
-  url: string,
-): Promise<{ authCookie: string | null; media: Json }> {
+async function resolveInstagramMedia(url: string): Promise<Json> {
   const code = shortcode(url);
   const isVideoRequired = /\/(?:reel|reels|tv)\//u.test(asUrl(url).pathname);
   const instagramNet = createNet();
   const net: Net = (href, init, attempts = INSTAGRAM_ATTEMPTS) => {
     return instagramNet(href, init, attempts);
   };
-  const fileCookie = await cookieHeader('instagram.com');
-  // Dead session cookies can break public posts — fall back to anonymous.
-  const cookiePasses: (string | null)[] = fileCookie ? [fileCookie, null] : [null];
+  const resolvers: (() => Promise<Json | null>)[] = [
+    () => {
+      return pageMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return mobileMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return embedMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return graphqlMedia(net, code, isVideoRequired);
+    },
+  ];
 
-  for (const authCookie of cookiePasses) {
-    const resolvers: (() => Promise<Json | null>)[] = [
-      () => {
-        return pageMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return mobileMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return embedMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return graphqlMedia(net, code, isVideoRequired, authCookie);
-      },
-    ];
+  for (const resolve of resolvers) {
+    try {
+      const media = await resolve();
 
-    for (const resolve of resolvers) {
-      try {
-        const media = await resolve();
-
-        if (media) {
-          return { authCookie, media };
-        }
-      } catch (error) {
-        logger.debug(
-          { error: error instanceof Error ? error.message : String(error), url },
-          'Instagram resolver failed, trying next',
-        );
+      if (media) {
+        return media;
       }
+    } catch (error) {
+      logger.debug(
+        { error: error instanceof Error ? error.message : String(error), url },
+        'Instagram resolver failed, trying next',
+      );
     }
   }
 
@@ -712,7 +693,7 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
     }
   }
 
-  const { authCookie, media } = await resolveInstagramMedia(url);
+  const media = await resolveInstagramMedia(url);
 
   const { images, videoDuration, videoUrl } = collectMediaUrls(media);
   const caption = mediaCaption(media);
@@ -722,7 +703,7 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
 
     const filePath = await downloadToTempFile(
       {
-        headers: withAuthCookie({ 'user-agent': browserUserAgent() }, authCookie),
+        headers: { 'user-agent': browserUserAgent() },
         url: videoUrl,
       },
       'mp4',

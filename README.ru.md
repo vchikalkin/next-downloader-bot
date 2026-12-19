@@ -94,7 +94,6 @@ RATE_LIMIT_TIME=3000
 SENTRY_DSN=
 YTDLP_PATH=
 SAVEAPI_ORG_API_KEY=
-COOKIES_FILE=
 ```
 
 ```bash
@@ -120,17 +119,6 @@ pnpm start
 | `SENTRY_DSN` | нет | | Sentry DSN |
 | `YTDLP_PATH` | нет | | Путь к `yt-dlp`, если его нет в `PATH` |
 | `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
-| `COOKIES_FILE` | нет | | Путь к Netscape `cookies.txt` (Instagram login-wall; yt-dlp для YouTube берёт cookies `.youtube.com` из того же файла, если они есть) |
-
-### Cookies для Instagram login-wall
-
-Compose всегда монтирует `./cookies.txt:/cookies.txt:ro`, в prod-деплое задаётся `COOKIES_FILE=/cookies.txt`. Пустой placeholder на VPS создаётся только если файла ещё нет — CI не затирает твои cookies. Без сессии публичный Instagram работает как раньше. yt-dlp для YouTube использует cookies `.youtube.com` из того же файла, если они есть.
-
-1. Throwaway-аккаунт Instagram (не основной).
-2. Экспорт Netscape cookies расширением (например Get cookies.txt LOCALLY) для `instagram.com`.
-3. Положи `cookies.txt` рядом с compose на сервере (gitignore). Локально (`pnpm dev`): укажи `COOKIES_FILE` в `.env.local`.
-
-Когда сессия умрёт — новый export и замена файла на диске (ребилд образа не нужен).
 
 Для Compose с [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api) ещё задай `TELEGRAM_API_ID` и `TELEGRAM_API_HASH` с [my.telegram.org](https://my.telegram.org).
 

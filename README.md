@@ -94,7 +94,6 @@ RATE_LIMIT_TIME=3000
 SENTRY_DSN=
 YTDLP_PATH=
 SAVEAPI_ORG_API_KEY=
-COOKIES_FILE=
 ```
 
 ```bash
@@ -120,17 +119,6 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `SENTRY_DSN` | no | | Sentry DSN |
 | `YTDLP_PATH` | no | | Path to `yt-dlp` binary if not on `PATH` |
 | `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram fallback after the current download path fails. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
-| `COOKIES_FILE` | no | | Path to Netscape `cookies.txt` (Instagram login-wall; YouTube yt-dlp uses `.youtube.com` cookies from the same file when present) |
-
-### Cookies for Instagram login-wall
-
-Compose always mounts `./cookies.txt:/cookies.txt:ro` and production deploy sets `COOKIES_FILE=/cookies.txt`. An empty placeholder is created on the VPS only if the file is missing — your real cookies are never overwritten by CI. Without session cookies, public Instagram still works. YouTube yt-dlp uses `.youtube.com` cookies from the same file when they are present.
-
-1. Use a throwaway Instagram account (not your main one).
-2. Export Netscape cookies with a browser extension (e.g. Get cookies.txt LOCALLY) for `instagram.com`.
-3. Put `cookies.txt` next to compose on the server (gitignored). Local `pnpm dev`: set `COOKIES_FILE` in `.env.local` to your file path.
-
-When the session dies, re-export and replace the file on disk (no image rebuild).
 
 For Compose with [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api), also set `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from [my.telegram.org](https://my.telegram.org).
 

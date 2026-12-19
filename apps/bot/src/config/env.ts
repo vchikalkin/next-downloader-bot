@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const envSchema = z.object({
   BOT_TOKEN: z.string(),
-  COOKIES_FILE: z.string().optional(),
   DONATE_LINK: z.string(),
   RATE_LIMIT: z.coerce.number().int().positive().default(2),
   RATE_LIMIT_TIME: z.coerce.number().int().positive().default(3000),

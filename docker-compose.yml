@@ -29,9 +29,6 @@ services:
     restart: always
     env_file:
       - .env
-    volumes:
-      # Host file persists across deploys; used by Instagram (empty → public-only)
-      - ./cookies.txt:/cookies.txt:ro
     depends_on:
       - redis
       - telegram-bot-api

@@ -1,8 +1,7 @@
-import { copyFile, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
-import { cookieHeader, cookiesFilePath } from '../cookies';
 import { asNumber, asString, isRecord } from '../extract';
 import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 import { runYtDlp } from './yt-dlp';
@@ -80,38 +79,8 @@ async function findLargestVideoFile(dir: string): Promise<string> {
   return videoFile.path;
 }
 
-async function copyCookiesForDomain(dir: string, domain: string): Promise<string | undefined> {
-  const sourcePath = cookiesFilePath();
-
-  if (!sourcePath || !(await cookieHeader(domain))) {
-    return undefined;
-  }
-
-  // Copy off :ro mount so yt-dlp's save_cookies on exit cannot fail.
-  const targetPath = join(dir, 'cookies.txt');
-
-  try {
-    await copyFile(sourcePath, targetPath);
-
-    return targetPath;
-  } catch {
-    return undefined;
-  }
-}
-
-function cookieArgs(cookiesPath: string | undefined): string[] {
-  return cookiesPath ? ['--cookies', cookiesPath] : [];
-}
-
-async function assertUrlDuration(url: string, cookiesPath?: string): Promise<void> {
-  const raw = await runYtDlp([
-    '--print',
-    'duration',
-    '--force-ipv4',
-    '--no-playlist',
-    ...cookieArgs(cookiesPath),
-    url,
-  ]);
+async function assertUrlDuration(url: string): Promise<void> {
+  const raw = await runYtDlp(['--print', 'duration', '--force-ipv4', '--no-playlist', url]);
   const duration = Number(raw.trim());
 
   assertMaxVideoDuration(Number.isFinite(duration) ? duration : null);
@@ -120,10 +89,9 @@ async function assertUrlDuration(url: string, cookiesPath?: string): Promise<voi
 export async function downloadToFile(url: string, outDir?: string): Promise<string> {
   const dir = outDir ?? (await mkdtemp(join(tmpdir(), 'yt-dlp-')));
   const outputTemplate = join(dir, '%(id)s.%(ext)s');
-  const tempCookies = await copyCookiesForDomain(dir, 'youtube.com');
 
   try {
-    await assertUrlDuration(url, tempCookies);
+    await assertUrlDuration(url);
 
     await runYtDlp([
       '-f',
@@ -136,7 +104,6 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
       'mp4',
       '--max-filesize',
       String(MAX_DOWNLOAD_BYTES),
-      ...cookieArgs(tempCookies),
       '-o',
       outputTemplate,
       url,
@@ -154,7 +121,6 @@ export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoRes
   const outputTemplate = join(dir, '%(id)s.%(ext)s');
 
   try {
-    const tempCookies = await copyCookiesForDomain(dir, 'instagram.com');
     const stdout = await runYtDlp([
       '--no-update',
       '--playlist-items',
@@ -175,7 +141,6 @@ export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoRes
       '--merge-output-format',
       'mp4',
       '--print-json',
-      ...(tempCookies ? ['--cookies', tempCookies] : []),
       '-o',
       outputTemplate,
       url,

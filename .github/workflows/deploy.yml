@@ -113,7 +113,6 @@ jobs:
           echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env
           echo "BOT_IMAGE_TAG=${{ needs.build-and-push.outputs.tag }}" >> .env
           echo "DOCKERHUB_USERNAME=${{ secrets.DOCKERHUB_USERNAME }}" >> .env
-          echo "COOKIES_FILE=/cookies.txt" >> .env
           echo "SAVEAPI_ORG_API_KEY=${{ secrets.SAVEAPI_ORG_API_KEY }}" >> .env
 
       - name: Copy .env to VPS via SCP
@@ -140,7 +139,6 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
             cd /home/${{ secrets.VPS_USER }}/next-downloader-bot && \
-            if [ ! -f cookies.txt ]; then printf '%s\n' '# Netscape HTTP Cookie File' > cookies.txt; fi && \
             echo '${{ secrets.DOCKERHUB_TOKEN }}' | sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin && \
             sudo docker compose pull && \
             sudo docker compose down && \
