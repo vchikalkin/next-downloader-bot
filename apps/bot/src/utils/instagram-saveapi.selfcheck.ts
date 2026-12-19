@@ -10,7 +10,15 @@ assert.equal(instagramSaveApiAttempts, 1);
 assert.equal(youtubeSaveApiAttempts, 1);
 
 assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_INVALID_INSTAGRAM_RESPONSE), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('download failed: 403'), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('download timed out'), true), true);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('fetch failed'), true), true);
 assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_VIDEO_DURATION_EXCEEDED), true), false);
+assert.equal(
+  shouldFallbackInstagramToSaveApi(new Error('download failed: exceeds 52428800 bytes'), true),
+  false,
+);
+assert.equal(shouldFallbackInstagramToSaveApi(new Error('saveapi duration unknown'), true), false);
 assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_INVALID_INSTAGRAM_RESPONSE), false), false);
 
 const video = parseInstagramSaveApiMedia({

@@ -715,7 +715,7 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
   try {
     return await downloadInstagramWithCurrentMethod(url);
   } catch (error) {
-    // Duration is a product limit. SaveAPI runs only after the current download path failed.
+    // Duration and size limits are product limits, not a failed download.
     if (!shouldFallbackInstagramToSaveApi(error, Boolean(saveApiKey()))) {
       throw error;
     }

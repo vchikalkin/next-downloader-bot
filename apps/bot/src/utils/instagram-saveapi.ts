@@ -87,11 +87,24 @@ export function parseInstagramSaveApiMedia(payload: Record<string, unknown>): In
 }
 
 export function shouldFallbackInstagramToSaveApi(error: unknown, hasSaveApiKey: boolean): boolean {
-  if (!hasSaveApiKey) {
+  if (!hasSaveApiKey || !(error instanceof Error)) {
     return false;
   }
 
-  return !(error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED);
+  if (error.message === ERR_VIDEO_DURATION_EXCEEDED) {
+    return false;
+  }
+
+  if (error.message.startsWith('download failed') && error.message.includes('exceeds')) {
+    return false;
+  }
+
+  return (
+    error.message === ERR_INVALID_INSTAGRAM_RESPONSE ||
+    error.message === 'download timed out' ||
+    error.message.startsWith('download failed') ||
+    error.message.startsWith('fetch failed')
+  );
 }
 
 export async function downloadInstagramViaSaveApi(url: string): Promise<{
