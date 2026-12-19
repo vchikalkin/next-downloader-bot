@@ -46,5 +46,24 @@ assert.equal(
 );
 assert.equal(mediaIdentity(withoutSlash), mediaIdentity(withQuery));
 
+const storyUrl = 'https://www.instagram.com/stories/someuser/1234567890/';
+const storyLinks = extractDownloadableUrls(`watch ${storyUrl} please`);
+
+assert.equal(storyLinks.length, 1);
+assert.equal(storyLinks[0]?.url, storyUrl);
+assert.equal(mediaIdentity(storyUrl), 'instagram:story:1234567890');
+assert.equal(
+  extractDownloadableUrls(
+    'https://www.instagram.com/stories/someuser/1234567890/ https://www.instagram.com/stories/other/9876543210/',
+  ).length,
+  2,
+);
+assert.deepEqual(extractDownloadableUrls('https://www.instagram.com/stories/someuser/'), []);
+assert.equal(
+  extractDownloadableUrls('https://www.instagram.com/stories/highlights/17854360229135492/').length,
+  1,
+);
+assert.equal(extractDownloadableUrls('https://www.instagram.com/reel/ABC123/').length, 1);
+
 // Callers take [0] only
 assert.equal(links[0]?.url.includes('instagram.com'), true);

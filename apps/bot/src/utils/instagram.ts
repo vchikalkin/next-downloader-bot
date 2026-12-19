@@ -70,6 +70,17 @@ function embedHeaders(): Record<string, string> {
 
 function shortcode(input: string): string {
   const path = asUrl(input).pathname.split('/').filter(Boolean);
+
+  if (path[0] === 'stories') {
+    const storyId = path.at(-1);
+
+    if (storyId && /^\d+$/u.test(storyId)) {
+      return storyId;
+    }
+
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+  }
+
   const index = path.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
   const code = index >= 0 ? path[index + 1] : path.at(-1);
 
@@ -78,6 +89,10 @@ function shortcode(input: string): string {
   }
 
   return code;
+}
+
+function isInstagramStoryUrl(url: string): boolean {
+  return asUrl(url).pathname.split('/').find(Boolean) === 'stories';
 }
 
 function selectVersion(value: unknown, preferredWidth: number): string | null {
@@ -678,6 +693,11 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
       { error: error instanceof Error ? error.message : String(error), url },
       'yt-dlp Instagram download failed, trying built-in resolver',
     );
+  }
+
+  // Built-in resolvers fetch /p/{code}/. Stories need the original URL (yt-dlp / SaveAPI).
+  if (isInstagramStoryUrl(url)) {
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
   }
 
   const { authCookie, media } = await resolveInstagramMedia(url);
