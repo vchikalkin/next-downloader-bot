@@ -9,24 +9,26 @@ function retryable(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
-function retryDelay(response: Response, attempt: number): number {
+const MAX_RETRY_DELAY_MS = 10_000;
+
+export function retryDelay(response: Response, attempt: number): number {
   const retryAfter = response.headers.get('retry-after');
 
   if (retryAfter) {
     const seconds = Number(retryAfter);
 
     if (Number.isFinite(seconds) && seconds >= 0) {
-      return seconds * 1000;
+      return Math.min(seconds * 1000, MAX_RETRY_DELAY_MS);
     }
 
     const time = Date.parse(retryAfter);
 
     if (!Number.isNaN(time) && time > Date.now()) {
-      return time - Date.now();
+      return Math.min(time - Date.now(), MAX_RETRY_DELAY_MS);
     }
   }
 
-  return Math.min(500 * 2 ** (attempt - 1), 10_000);
+  return Math.min(500 * 2 ** (attempt - 1), MAX_RETRY_DELAY_MS);
 }
 
 export function createNet(baseFetch: FetchLike = mediaFetch as FetchLike, timeoutMs = 30_000): Net {
