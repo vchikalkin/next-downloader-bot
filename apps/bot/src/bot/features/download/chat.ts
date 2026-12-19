@@ -1,6 +1,7 @@
 import * as sentry from '@sentry/node';
 import { ERR_GENERIC } from '@/constants/i18n';
 import type { Context } from '../../context';
+import { isExpectedTelegramChatError } from '../../helpers/telegram-errors';
 
 export function replyParams(messageId?: number) {
   if (!messageId) {
@@ -62,7 +63,9 @@ export async function replyDownloadError(
     await context.reply(text, options);
   } catch (replyError: unknown) {
     // Groups without send-text rights: do not rethrow into errorHandler (double reply / Sentry loop).
-    sentry.captureException(replyError);
+    if (!isExpectedTelegramChatError(replyError)) {
+      sentry.captureException(replyError);
+    }
   }
 }
 

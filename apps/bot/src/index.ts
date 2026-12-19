@@ -2,6 +2,7 @@ import './instrument';
 import { run } from '@grammyjs/runner';
 import * as sentry from '@sentry/node';
 import { createBot } from './bot';
+import { isExpectedTelegramChatError } from './bot/helpers/telegram-errors';
 import { env as environment } from './config/env';
 import { logger } from './utils/logger';
 import { redis } from './utils/redis';
@@ -12,7 +13,10 @@ const bot = createBot({
 });
 
 bot.catch((error) => {
-  sentry.captureException(error.error);
+  if (!isExpectedTelegramChatError(error.error)) {
+    sentry.captureException(error.error);
+  }
+
   logger.error('Grammy bot error:');
   logger.error(`Message: ${error.message}`);
   logger.error(error.error);
