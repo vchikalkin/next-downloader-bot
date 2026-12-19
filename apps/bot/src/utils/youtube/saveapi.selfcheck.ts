@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { pickYoutubeQuality } from './saveapi';
+import { mkdtemp, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { assertUnknownDuration, pickYoutubeQuality } from './saveapi';
 
 const max = 50 * 1024 * 1024;
 
@@ -60,3 +64,37 @@ assert.throws(() => {
     max,
   );
 }, /exceeds/u);
+
+async function tempVideo(): Promise<{ dir: string; filePath: string }> {
+  const dir = await mkdtemp(join(tmpdir(), 'yt-saveapi-'));
+  const filePath = join(dir, 'media.mp4');
+
+  await writeFile(filePath, 'video');
+
+  return { dir, filePath };
+}
+
+const failedProbe = await tempVideo();
+
+await assert.rejects(
+  () => 
+    assertUnknownDuration(failedProbe.filePath, null, () => Promise.resolve(null))
+  ,
+  (error: unknown) => { return error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED },
+);
+await assert.rejects(() => stat(failedProbe.dir), /ENOENT/u);
+
+const okProbe = await tempVideo();
+
+await assertUnknownDuration(okProbe.filePath, null, () => Promise.resolve(12));
+const okStat = await stat(okProbe.filePath);
+
+assert.equal(okStat.isFile(), true);
+
+const known = await tempVideo();
+
+await assertUnknownDuration(known.filePath, 20, () => Promise.reject(new Error('probe should not run')));
+const knownStat = await stat(known.filePath);
+
+assert.equal(knownStat.isFile(), true);
+

@@ -158,14 +158,24 @@ export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
 
   const filePath = await downloadToTempFile({ headers: {}, url: fileUrl }, 'mp4', youtubeSaveApiAttempts);
 
-  if (knownDuration === null) {
-    try {
-      assertMaxVideoDuration(await probeDurationSeconds(filePath));
-    } catch (error) {
-      await rm(dirname(filePath), { force: true, recursive: true }).catch(() => undefined);
-      throw error;
-    }
-  }
+  await assertUnknownDuration(filePath, knownDuration);
 
   return filePath;
+}
+
+export async function assertUnknownDuration(
+  filePath: string,
+  knownDuration: number | null,
+  probe: (path: string) => Promise<number | null> = probeDurationSeconds,
+): Promise<void> {
+  if (knownDuration !== null) {
+    return;
+  }
+
+  try {
+    assertMaxVideoDuration(await probe(filePath));
+  } catch (error) {
+    await rm(dirname(filePath), { force: true, recursive: true }).catch(() => undefined);
+    throw error;
+  }
 }
