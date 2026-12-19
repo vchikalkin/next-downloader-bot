@@ -1,4 +1,5 @@
-import { ERR_INVALID_INSTAGRAM_RESPONSE } from '@/constants/i18n';
+import * as sentry from '@sentry/node';
+import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
 import { cookieHeader, cookieValue, mergeCookieHeaders } from './cookies';
 import {
   asNumber,
@@ -13,15 +14,15 @@ import {
   navigationHeaders,
   type Net,
 } from './extract';
+import { downloadInstagramViaSaveApi, shouldFallbackInstagramToSaveApi } from './instagram-saveapi';
 import { logger } from './logger';
-import { retry } from './retry';
+import { saveApiKey } from './saveapi';
 import { assertMaxVideoDuration } from './video-duration';
 import { downloadInstagramVideo } from './yt-dlp';
 
 const PREFERRED_WIDTH = 720;
 const APP_ID = '936619743392459';
-const INSTAGRAM_DOWNLOAD_RETRY_COUNT = 5;
-const INSTAGRAM_DOWNLOAD_RETRY_DELAY_MS = 500;
+const INSTAGRAM_ATTEMPTS = 1;
 
 type Json = Record<string, unknown>;
 
@@ -623,7 +624,10 @@ async function resolveInstagramMedia(
 ): Promise<{ authCookie: string | null; media: Json }> {
   const code = shortcode(url);
   const isVideoRequired = /\/(?:reel|reels|tv)\//u.test(asUrl(url).pathname);
-  const net = createNet();
+  const instagramNet = createNet();
+  const net: Net = (href, init, attempts = INSTAGRAM_ATTEMPTS) => {
+    return instagramNet(href, init, attempts);
+  };
   const fileCookie = await cookieHeader('instagram.com');
   // Dead session cookies can break public posts — fall back to anonymous.
   const cookiePasses: (string | null)[] = fileCookie ? [fileCookie, null] : [null];
@@ -663,7 +667,7 @@ async function resolveInstagramMedia(
   throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
 }
 
-export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+async function downloadInstagramWithCurrentMethod(url: string): Promise<InstagramDownloadResult> {
   try {
     const video = await downloadInstagramVideo(url);
 
@@ -676,19 +680,7 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
     );
   }
 
-  const { authCookie, media } = await retry(() => resolveInstagramMedia(url), {
-    delayMs: INSTAGRAM_DOWNLOAD_RETRY_DELAY_MS,
-    factor: 2,
-    onRetry: (error, attempt) => {
-      const message = error instanceof Error ? error.message : String(error);
-
-      logger.warn(
-        { attempt, error: message, url },
-        `Instagram download attempt ${String(attempt)}/${String(INSTAGRAM_DOWNLOAD_RETRY_COUNT)} failed, retrying...`,
-      );
-    },
-    retries: INSTAGRAM_DOWNLOAD_RETRY_COUNT,
-  });
+  const { authCookie, media } = await resolveInstagramMedia(url);
 
   const { images, videoDuration, videoUrl } = collectMediaUrls(media);
   const caption = mediaCaption(media);
@@ -696,10 +688,14 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
   if (videoUrl) {
     assertMaxVideoDuration(videoDuration);
 
-    const filePath = await downloadToTempFile({
-      headers: withAuthCookie({ 'user-agent': browserUserAgent() }, authCookie),
-      url: videoUrl,
-    });
+    const filePath = await downloadToTempFile(
+      {
+        headers: withAuthCookie({ 'user-agent': browserUserAgent() }, authCookie),
+        url: videoUrl,
+      },
+      'mp4',
+      INSTAGRAM_ATTEMPTS,
+    );
 
     return { caption, filePath, images: [] };
   }
@@ -709,4 +705,36 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
   }
 
   return { caption, images };
+}
+
+function isDurationLimit(error: unknown): boolean {
+  return error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED;
+}
+
+export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+  try {
+    return await downloadInstagramWithCurrentMethod(url);
+  } catch (error) {
+    // Duration is a product limit. SaveAPI runs only after the current download path failed.
+    if (!shouldFallbackInstagramToSaveApi(error, Boolean(saveApiKey()))) {
+      throw error;
+    }
+
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), url },
+      'Instagram download failed, trying SaveAPI',
+    );
+    sentry.captureException(error);
+
+    try {
+      return await downloadInstagramViaSaveApi(url);
+    } catch (saveApiError) {
+      if (isDurationLimit(saveApiError)) {
+        throw saveApiError;
+      }
+
+      sentry.captureException(saveApiError);
+      throw error;
+    }
+  }
 }
