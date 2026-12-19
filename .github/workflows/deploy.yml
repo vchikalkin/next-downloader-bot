@@ -31,7 +31,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: pnpm --filter bot lint -- --max-warnings 0
+        run: pnpm --filter bot lint --max-warnings 0
 
       - name: Selfchecks
         run: pnpm --filter bot test
