@@ -1,0 +1,9 @@
+.git
+.agents
+.turbo
+**/.env
+**/.env.*
+**/cookies.txt
+**/node_modules
+**/dist
+CODE-AUDIT.md

@@ -42,7 +42,7 @@ services:
           memory: 512M
 
   telegram-bot-api:
-    image: aiogram/telegram-bot-api:latest
+    image: aiogram/telegram-bot-api:10.5
     restart: always
     env_file:
       - .env
