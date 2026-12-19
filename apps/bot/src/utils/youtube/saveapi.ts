@@ -1,24 +1,19 @@
+import { rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
-import { asNumber, asString, createNet, downloadToTempFile, isRecord } from '../extract';
-import { sleep } from '../retry';
-import { assertMaxVideoDuration } from '../video-duration';
+import { asNumber, asString, downloadToTempFile, isRecord } from '../extract';
+import { saveApiJson, saveApiKey, youtubeSaveApiAttempts } from '../saveapi';
+import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 
-const saveApiBase = 'https://api.saveapi.org/v1';
-const saveApiJsonTimeoutMs = 60_000;
-const saveApiJsonAttempts = 3;
-const preferredMaxHeight = 480;
 /** Cap at 480p: Telegram budget is ~50MB and 720p is heavier than Shorts need. */
-const saveApiNet = createNet(undefined, saveApiJsonTimeoutMs);
+const preferredMaxHeight = 480;
 
 export interface YoutubeFormatSize {
   fileSize: number | null;
   quality: string;
 }
 
-export function saveApiKey(): string | undefined {
-  // ponytail: read process.env so selfcheck can import helpers without loading env schema
-  return process.env.SAVEAPI_ORG_API_KEY?.trim() || undefined;
-}
+export { saveApiKey };
 
 function qualityHeight(quality: string): number | null {
   const height = Number.parseInt(quality, 10);
@@ -127,93 +122,6 @@ function parseFormats(value: unknown): YoutubeFormatSize[] {
   return formats;
 }
 
-function saveApiErrorCode(payload: Record<string, unknown>): string | null {
-  return isRecord(payload.error) ? asString(payload.error.code) : null;
-}
-
-function retryAfterMs(response: Response, attempt: number): number {
-  const retryAfter = Number(response.headers.get('retry-after'));
-
-  if (Number.isFinite(retryAfter) && retryAfter >= 0) {
-    return retryAfter * 1000;
-  }
-
-  return Math.min(500 * 2 ** (attempt - 1), 10_000);
-}
-
-function isRetryableSaveApiFailure(status: number, code: string | null): boolean {
-  if (code === 'QUOTA_EXCEEDED') {
-    return false;
-  }
-
-  return status === 429 || status === 408 || status >= 500;
-}
-
-async function saveApiJson(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
-  const key = saveApiKey();
-
-  if (!key) {
-    throw new Error('saveapi key missing');
-  }
-
-  const url = new URL(`${saveApiBase}${path}`);
-
-  for (const [name, value] of Object.entries(params)) {
-    url.searchParams.set(name, value);
-  }
-
-  let lastError: Error | undefined;
-
-  for (let attempt = 1; attempt <= saveApiJsonAttempts; attempt = attempt + 1) {
-    let response: Response;
-
-    try {
-      response = await saveApiNet(
-        url.href,
-        { headers: { Authorization: `Bearer ${key}` } },
-        1,
-      );
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error('saveapi request failed');
-
-      if (attempt < saveApiJsonAttempts) {
-        await sleep(Math.min(500 * 2 ** (attempt - 1), 10_000));
-        continue;
-      }
-
-      throw lastError;
-    }
-
-    const payload: unknown = await response.json().catch(() => null);
-
-    if (!isRecord(payload)) {
-      lastError = new Error(`saveapi invalid json (${String(response.status)})`);
-    } else if (payload.success === true) {
-      return payload;
-    } else {
-      const code = saveApiErrorCode(payload);
-
-      lastError = new Error(`saveapi failed: ${code ?? String(response.status)}`);
-
-      if (attempt < saveApiJsonAttempts && isRetryableSaveApiFailure(response.status, code)) {
-        await sleep(retryAfterMs(response, attempt));
-        continue;
-      }
-
-      throw lastError;
-    }
-
-    if (attempt < saveApiJsonAttempts && (response.status === 429 || response.status >= 500)) {
-      await sleep(retryAfterMs(response, attempt));
-      continue;
-    }
-
-    throw lastError;
-  }
-
-  throw lastError ?? new Error('saveapi request failed');
-}
-
 function knownDurationSeconds(...values: unknown[]): number | null {
   for (const value of values) {
     const duration = asNumber(value);
@@ -226,16 +134,8 @@ function knownDurationSeconds(...values: unknown[]): number | null {
   return null;
 }
 
-function assertSaveApiDuration(durationSeconds: number | null): void {
-  if (durationSeconds === null) {
-    throw new Error('saveapi duration unknown');
-  }
-
-  assertMaxVideoDuration(durationSeconds);
-}
-
 export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
-  const info = await saveApiJson('/youtube/info', { url });
+  const info = await saveApiJson('/youtube/info', { url }, youtubeSaveApiAttempts);
   const infoDuration = knownDurationSeconds(info.duration_seconds);
 
   if (infoDuration !== null) {
@@ -243,29 +143,29 @@ export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
   }
 
   const quality = pickYoutubeQuality(parseFormats(info.formats));
+  const created = await saveApiJson('/youtube/create', { quality, url }, youtubeSaveApiAttempts);
+  const fileUrl = asString(created.url);
 
-  for (let attempt = 1; attempt <= 2; attempt = attempt + 1) {
-    const created = await saveApiJson('/youtube/create', { quality, url });
-    const fileUrl = asString(created.url);
+  if (!fileUrl) {
+    throw new Error('saveapi missing download url');
+  }
 
-    if (!fileUrl) {
-      throw new Error('saveapi missing download url');
-    }
+  const knownDuration = knownDurationSeconds(created.duration_seconds, info.duration_seconds);
 
-    assertSaveApiDuration(knownDurationSeconds(created.duration_seconds, info.duration_seconds));
+  if (knownDuration !== null) {
+    assertMaxVideoDuration(knownDuration);
+  }
 
+  const filePath = await downloadToTempFile({ headers: {}, url: fileUrl }, 'mp4', youtubeSaveApiAttempts);
+
+  if (knownDuration === null) {
     try {
-      return await downloadToTempFile({ headers: {}, url: fileUrl });
+      assertMaxVideoDuration(await probeDurationSeconds(filePath));
     } catch (error) {
-      const isExpired = error instanceof Error && error.message.includes('410');
-
-      if (attempt === 1 && isExpired) {
-        continue;
-      }
-
+      await rm(dirname(filePath), { force: true, recursive: true }).catch(() => undefined);
       throw error;
     }
   }
 
-  throw new Error('saveapi download failed');
+  return filePath;
 }
