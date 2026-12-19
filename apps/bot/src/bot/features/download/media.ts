@@ -8,6 +8,7 @@ import type { MessageEntity } from '@grammyjs/types';
 import { TTL_URLS } from '@/config/redis';
 import { browserUserAgent } from '@/utils/extract';
 import { mediaFetch, readResponseBuffer } from '@/utils/extract/http';
+import { assertPublicHttpUrl } from '@/utils/extract/public-url';
 import { redis } from '@/utils/redis';
 import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
@@ -169,6 +170,8 @@ async function photoInput(url: string): Promise<InputFile | string> {
 
     return new InputFile(await readResponseBuffer(response), 'photo.jpg');
   } catch {
+    await assertPublicHttpUrl(url);
+
     return url;
   }
 }

@@ -9,6 +9,7 @@ import {
   type RequestInit as UndiciRequestInit,
 } from 'undici';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
+import { assertPublicHttpUrl } from './public-url';
 
 const agent = new Agent({
   bodyTimeout: 120_000,
@@ -19,10 +20,83 @@ const agent = new Agent({
   },
 });
 
-export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): Promise<Response> {
-  const response = await undiciFetch(input, { ...init, dispatcher: agent });
+const MAX_REDIRECTS = 8;
+const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 
-  return response as unknown as Response;
+function requestUrl(input: RequestInfo): string {
+  if (typeof input === 'string') {
+    return input;
+  }
+
+  if (input instanceof URL) {
+    return input.href;
+  }
+
+  return String(input.url);
+}
+
+function dropSensitiveHeaders(headers: UndiciRequestInit['headers']): Headers {
+  const next = new Headers(headers as HeadersInit);
+
+  next.delete('authorization');
+  next.delete('cookie');
+
+  return next;
+}
+
+async function fetchPublic(
+  input: RequestInfo,
+  init: UndiciRequestInit | undefined,
+  dispatcher: Dispatcher,
+): Promise<Response> {
+  let current = requestUrl(input);
+  let method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  let body = init?.body ?? (input instanceof Request ? input.body : undefined);
+  let headers = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop = hop + 1) {
+    const parsed = await assertPublicHttpUrl(current);
+    const response = await undiciFetch(current, {
+      ...init,
+      body,
+      dispatcher,
+      headers,
+      method,
+      redirect: 'manual',
+    });
+
+    if (!redirectStatuses.has(response.status)) {
+      return response as unknown as Response;
+    }
+
+    const location = response.headers.get('location');
+
+    if (!location) {
+      return response as unknown as Response;
+    }
+
+    const next = new URL(location, current);
+
+    if (next.origin !== parsed.origin) {
+      headers = dropSensitiveHeaders(headers);
+    }
+
+    current = next.href;
+
+    if (
+      response.status === 303 ||
+      ((response.status === 301 || response.status === 302) && method !== 'GET' && method !== 'HEAD')
+    ) {
+      method = 'GET';
+      body = undefined;
+    }
+  }
+
+  throw new Error('download failed: too many redirects');
+}
+
+export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): Promise<Response> {
+  return fetchPublic(input, init, agent);
 }
 
 function sizeLimitError(): Error {
@@ -74,13 +148,14 @@ export async function downloadUrlToFile(
   }, timeoutMs);
 
   try {
-    const response = await undiciFetch(url, {
+    const fetchResponse = await fetchPublic(
+      url,
+      {
+        headers,
+        signal: controller.signal,
+      },
       dispatcher,
-      headers,
-      signal: controller.signal,
-    });
-
-    const fetchResponse = response as unknown as Response;
+    );
 
     if (!fetchResponse.ok) {
       throw new Error(`download failed: ${String(fetchResponse.status)}`);
