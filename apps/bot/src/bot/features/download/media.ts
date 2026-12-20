@@ -274,7 +274,7 @@ async function sendImages(
     contentMessageId = contentMessageId ?? imageMessages.at(0)?.message_id;
 
     for (const message of imageMessages) {
-      const fileId = 'photo' in message ? photoFileId(message) : undefined;
+      const fileId = photoFileId(message);
 
       if (fileId) {
         photoIds.push(fileId);

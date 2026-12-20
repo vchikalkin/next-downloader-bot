@@ -19,10 +19,10 @@ services:
           memory: 256M
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   next-downloader-bot:
     image: '${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}'
@@ -30,10 +30,8 @@ services:
     env_file:
       - .env
     depends_on:
-      redis:
-        condition: service_healthy
-      telegram-bot-api:
-        condition: service_healthy
+      - redis
+      - telegram-bot-api
     deploy:
       resources:
         limits:
@@ -47,13 +45,6 @@ services:
       - .env
     volumes:
       - telegram-bot-api-data:/var/lib/telegram-bot-api
-    # Image has no curl. Port 8081 is hex 1F91 in /proc/net/tcp.
-    healthcheck:
-      test: ['CMD-SHELL', 'grep -Eq ":1F91[[:space:]]" /proc/net/tcp /proc/net/tcp6']
-      interval: 3s
-      timeout: 3s
-      retries: 20
-      start_period: 45s
     deploy:
       resources:
         limits:
