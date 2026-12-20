@@ -19,10 +19,10 @@ const composer = new Composer<Context>();
 const feature = composer.chatType(['group', 'supergroup']);
 
 function mentionsBot(context: Context): boolean {
-  const username = context.me.username.toLowerCase();
+  const username = context.me.username?.toLowerCase();
   const { message } = context;
 
-  if (!message) {
+  if (!username || !message) {
     return false;
   }
 
