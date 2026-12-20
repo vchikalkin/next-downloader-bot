@@ -53,6 +53,7 @@ async function fetchPublic(
   let method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
   let body = init?.body ?? (input instanceof Request ? input.body : undefined);
   let headers = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  const shouldFollowRedirects = init?.redirect !== 'manual';
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop = hop + 1) {
     const parsed = await assertPublicHttpUrl(current);
@@ -71,7 +72,7 @@ async function fetchPublic(
 
     const location = response.headers.get('location');
 
-    if (!location) {
+    if (!location || !shouldFollowRedirects) {
       return response as unknown as Response;
     }
 
