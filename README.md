@@ -24,7 +24,7 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 | Platform | Media | Notes |
 |----------|--------|--------|
 | TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
-| Instagram | Reels, posts, IGTV, stories URLs | `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
+| Instagram | Reels, posts, IGTV, stories, `/share/` URLs | The bot resolves `/share/` to the post, then uses the usual path. `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
 | YouTube | Videos and Shorts | [saveapi.org](https://saveapi.org/) at 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **180 seconds** |
 
 Redis caches repeat URLs. There is rate limiting, English and Russian i18n, optional Sentry, and Docker Compose for the bot, Redis, and a local Telegram Bot API.
@@ -34,7 +34,7 @@ Redis caches repeat URLs. There is rate limiting, English and Russian i18n, opti
 1. Open [@next_downloader_bot](https://t.me/next_downloader_bot)
 2. Paste a URL, for example:
    - `https://vt.tiktok.com/...`
-   - `https://www.instagram.com/reel/...` or `/p/...`
+   - `https://www.instagram.com/reel/...`, `/p/...`, or `/share/...`
    - `https://www.youtube.com/watch?v=...` or `/shorts/...`
 3. Wait for the media. In a private chat the bot also sends the post text when it can extract one.
 

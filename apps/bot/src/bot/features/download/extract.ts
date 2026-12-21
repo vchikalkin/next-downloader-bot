@@ -71,11 +71,14 @@ export function mediaIdentity(url: string): string {
       }
     }
 
-    const kindIndex = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
-    const code = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
+    // Keep /share/ URLs on host+path. The share token is not the post shortcode.
+    if (parts[0] !== 'share') {
+      const kindIndex = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
+      const code = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
 
-    if (code) {
-      return `instagram:${code}`;
+      if (code) {
+        return `instagram:${code}`;
+      }
     }
   }
 

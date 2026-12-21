@@ -103,6 +103,130 @@ function isInstagramPostUrl(url: string): boolean {
   return instagramPathKind(url) === 'p';
 }
 
+const INSTAGRAM_SHARE_HOPS = 5;
+
+function instagramHostname(hostname: string): string {
+  return hostname.replace(/^www\./u, '').toLowerCase();
+}
+
+function isInstagramShareUrl(url: string): boolean {
+  try {
+    const parsed = asUrl(url);
+
+    return (
+      instagramHostname(parsed.hostname) === 'instagram.com' &&
+      parsed.pathname.split('/').find(Boolean) === 'share'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isInstagramMediaPath(parts: string[]): boolean {
+  if (parts[0] === 'stories') {
+    const storyId = parts.at(-1);
+
+    return Boolean(storyId && /^\d+$/u.test(storyId) && parts.length >= 3);
+  }
+
+  const kindIndex = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
+  const code = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
+
+  return Boolean(code && /^[\w-]+$/u.test(code));
+}
+
+/** Read the next Instagram URL from a share redirect. Keep hops on instagram.com. */
+export function instagramShareHop(
+  location: string,
+  base: string,
+): { kind: 'media' | 'share'; url: string } | null {
+  let next: URL;
+
+  try {
+    next = new URL(location, base);
+  } catch {
+    return null;
+  }
+
+  if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+    return null;
+  }
+
+  if (instagramHostname(next.hostname) !== 'instagram.com') {
+    return null;
+  }
+
+  const parts = next.pathname.split('/').filter(Boolean);
+
+  if (parts[0] === 'share' && parts.length >= 2) {
+    return { kind: 'share', url: next.href };
+  }
+
+  if (isInstagramMediaPath(parts)) {
+    return { kind: 'media', url: next.href };
+  }
+
+  return null;
+}
+
+export function canonicalFromShareHtml(html: string): string | null {
+  const canonicalTag = html.match(/<link[^>]*rel=["']canonical["'][^>]*>/iu)?.[0];
+  const canonicalHref = canonicalTag?.match(/href=["']([^"']+)["']/iu)?.[1];
+
+  if (canonicalHref) {
+    return canonicalHref;
+  }
+
+  const ogTag = html.match(/<meta[^>]*property=["']og:url["'][^>]*>/iu)?.[0];
+
+  return ogTag?.match(/content=["']([^"']+)["']/iu)?.[1] ?? null;
+}
+
+async function resolveInstagramShareUrl(url: string): Promise<string> {
+  if (!isInstagramShareUrl(url)) {
+    return url;
+  }
+
+  const net = createNet();
+  let current = url;
+
+  for (let hop = 0; hop < INSTAGRAM_SHARE_HOPS; hop = hop + 1) {
+    const response = await net(current, { headers: navigationHeaders(), redirect: 'manual' }, 1);
+    const location = response.headers.get('location');
+
+    if (location) {
+      await response.body?.cancel();
+      const next = instagramShareHop(location, current);
+
+      if (!next) {
+        throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+      }
+
+      if (next.kind === 'media') {
+        return next.url;
+      }
+
+      current = next.url;
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+    }
+
+    const canonical = canonicalFromShareHtml(await response.text());
+    const next = canonical ? instagramShareHop(canonical, current) : null;
+
+    if (next?.kind === 'media') {
+      return next.url;
+    }
+
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+  }
+
+  throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+}
+
 function selectVersion(value: unknown, preferredWidth: number): string | null {
   const versions = Array.isArray(value) ? value.filter(isRecord) : [];
   let best: Json | null = null;
@@ -725,8 +849,13 @@ function isDurationLimit(error: unknown): boolean {
 }
 
 export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+  let mediaUrl = url;
+
   try {
-    return await downloadInstagramWithCurrentMethod(url);
+    // Resolve /share/ to /p/ or /reel/ first. The share id is not the shortcode.
+    mediaUrl = await resolveInstagramShareUrl(url);
+
+    return await downloadInstagramWithCurrentMethod(mediaUrl);
   } catch (error) {
     // Duration is a product limit. SaveAPI runs only after the current download path failed.
     if (!shouldFallbackInstagramToSaveApi(error, Boolean(saveApiKey()))) {
@@ -740,7 +869,7 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
     sentry.captureException(error);
 
     try {
-      return await downloadInstagramViaSaveApi(url);
+      return await downloadInstagramViaSaveApi(mediaUrl);
     } catch (saveApiError) {
       if (isDurationLimit(saveApiError)) {
         throw saveApiError;
