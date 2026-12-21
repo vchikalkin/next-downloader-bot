@@ -15,7 +15,7 @@
   <a href="https://github.com/vchikalkin/next-downloader-bot"><img src="https://img.shields.io/github/stars/vchikalkin/next-downloader-bot?style=flat-square" alt="GitHub stars" /></a>
 </p>
 
-Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая Shorts). Кидаешь ссылку в личку, группу или группу с темами, бот присылает файл. TikTok и Instagram без водяных знаков, если источник это позволяет.
+Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Shorts) и **Pinterest**. Кидаешь ссылку в личку, группу или группу с темами, бот присылает файл. TikTok и Instagram без водяных знаков, если источник это позволяет.
 
 Бот: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 
@@ -26,6 +26,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
 | Instagram | Reels, посты, IGTV, stories, `/share/` | Бот сначала раскрывает `/share/` в пост, потом качает как обычно. `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
 | YouTube | Видео и Shorts | [saveapi.org](https://saveapi.org/) 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **180 секунд** |
+| Pinterest | Фото, карусель, видео и story-пины | Ссылки `/pin/`, страновые домены и `pin.it`. Сначала встроенный PinResource. Если этот путь не скачал пин, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/). Видео до **180 секунд** |
 
 Повторные URL кэшируются в Redis. Есть rate limit, i18n (en / ru), опциональный Sentry и Docker Compose для бота, Redis и локального Telegram Bot API.
 
@@ -36,6 +37,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
    - `https://vt.tiktok.com/...`
    - `https://www.instagram.com/reel/...`, `/p/...` или `/share/...`
    - `https://www.youtube.com/watch?v=...` или `/shorts/...`
+   - `https://www.pinterest.com/pin/...` или `https://pin.it/...`
 3. Дождись медиа. В личке бот ещё присылает текст поста, если его удалось вытащить.
 
 ### Группы
@@ -58,7 +60,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 - [grammY](https://grammy.dev/) — фреймворк Telegram-бота
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit и кэш медиа
 - [Zod](https://zod.dev/) — валидация env
-- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram берёт тот же ключ только после сбоя текущего скачивания
+- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram и Pinterest берут тот же ключ только после сбоя текущего скачивания
 - [Pino](https://getpino.io/) — логи, опционально [Sentry](https://sentry.io/)
 
 ## Требования
@@ -118,7 +120,7 @@ pnpm start
 | `RATE_LIMIT_TIME` | нет | `3000` | Окно rate limit в мс |
 | `SENTRY_DSN` | нет | | Sentry DSN |
 | `YTDLP_PATH` | нет | | Путь к `yt-dlp`, если его нет в `PATH` |
-| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
+| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram и Pinterest — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
 
 Для Compose с [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api) ещё задай `TELEGRAM_API_ID` и `TELEGRAM_API_HASH` с [my.telegram.org](https://my.telegram.org).
 
@@ -138,7 +140,7 @@ docker compose -f docker-compose.dev.yml up -d
 ```
 apps/bot/                 Telegram-бот (grammY)
   src/bot/features/       welcome, download, unhandled
-  src/utils/              tiktok, instagram, youtube / yt-dlp, redis, extract
+  src/utils/              tiktok, instagram, pinterest, youtube / yt-dlp, redis, extract
   locales/                en.ftl, ru.ftl
 packages/                 общие конфиги eslint / typescript / lint-staged
 docker-compose.yml        продакшен-стек

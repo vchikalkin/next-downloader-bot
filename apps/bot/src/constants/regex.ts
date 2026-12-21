@@ -7,4 +7,7 @@ export const instagramUrlRegex =
 export const youtubeUrlRegex =
   /(?:https?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([\w-]{11})(?:[?&]\S*)?/u;
 
+export const pinterestUrlRegex =
+  /https?:\/\/(?:pin\.it\/[\w-]+\/?(?:\?\S*)?|(?:[\w-]+\.)*pinterest\.[a-z.]{2,}\/pin\/(?:[\w%-]+--)?\d+\/?(?:sent\/)?(?:\?\S*)?)/iu;
+
 export const tagsRegex = /#[\p{L}\p{N}_-]+/gu;

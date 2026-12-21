@@ -1,8 +1,8 @@
 import type { MessageEntity } from '@grammyjs/types';
-import { instagramUrlRegex, tiktokUrlRegex, youtubeUrlRegex } from '@/constants/regex';
+import { instagramUrlRegex, pinterestUrlRegex, tiktokUrlRegex, youtubeUrlRegex } from '@/constants/regex';
 import { isSupportedMediaUrl } from '@/utils/urls';
 
-const urlPatterns = [tiktokUrlRegex, instagramUrlRegex, youtubeUrlRegex];
+const urlPatterns = [tiktokUrlRegex, instagramUrlRegex, youtubeUrlRegex, pinterestUrlRegex];
 
 export interface DownloadableLink {
   url: string;
@@ -79,6 +79,14 @@ export function mediaIdentity(url: string): string {
       if (code) {
         return `instagram:${code}`;
       }
+    }
+  }
+
+  if (/(?:^|\.)pinterest\.[a-z.]+$/u.test(host)) {
+    const pinId = parsed.pathname.match(/\/pin\/(?:[^/]+--)?(\d+)/u)?.[1];
+
+    if (pinId) {
+      return `pinterest:${pinId}`;
     }
   }
 

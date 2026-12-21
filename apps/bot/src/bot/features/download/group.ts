@@ -11,6 +11,7 @@ import { downloadLink } from './run';
 
 const platformLabel: Record<Platform, string> = {
   instagram: 'Instagram',
+  pinterest: 'Pinterest',
   tiktok: 'TikTok',
   youtube: 'YouTube',
 };

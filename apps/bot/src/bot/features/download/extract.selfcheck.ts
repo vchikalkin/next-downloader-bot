@@ -93,5 +93,22 @@ assert.notEqual(
   mediaIdentity('https://www.instagram.com/p/BAKO-f_Mje/'),
 );
 
+const pinUrl = 'https://www.pinterest.com/pin/189995678016913440/';
+const pinItUrl = 'https://pin.it/1IDcxxi';
+const countryPin = 'https://ru.pinterest.com/pin/664281013778109217/';
+const slugPin = 'https://www.pinterest.co.uk/pin/origami--664281013778109217/';
+
+assert.equal(extractDownloadableUrls(`watch ${pinUrl} please`).length, 1);
+assert.equal(extractDownloadableUrls(pinItUrl).length, 1);
+assert.equal(extractDownloadableUrls(countryPin).length, 1);
+assert.equal(extractDownloadableUrls(slugPin).length, 1);
+assert.equal(extractDownloadableUrls('https://www.pinterest.com/pin/1084663891475263837/sent/?sfo=1').length, 1);
+assert.equal(extractDownloadableUrls('https://www.pinterest.com/nasa/board/').length, 0);
+assert.equal(mediaIdentity(pinUrl), 'pinterest:189995678016913440');
+assert.equal(mediaIdentity(countryPin), mediaIdentity('https://www.pinterest.com/pin/664281013778109217/'));
+assert.equal(mediaIdentity(slugPin), 'pinterest:664281013778109217');
+assert.equal(mediaIdentity(pinItUrl), 'pin.it/1IDcxxi');
+assert.notEqual(mediaIdentity(pinItUrl), mediaIdentity('https://www.pinterest.com/pin/1084663891475263837/'));
+
 // Callers take [0] only
 assert.equal(links[0]?.url.includes('instagram.com'), true);
