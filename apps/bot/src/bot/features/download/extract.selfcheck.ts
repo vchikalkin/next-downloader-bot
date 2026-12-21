@@ -65,5 +65,33 @@ assert.equal(
 );
 assert.equal(extractDownloadableUrls('https://www.instagram.com/reel/ABC123/').length, 1);
 
+const shareUrl = 'https://www.instagram.com/share/KvbSQlwq4';
+const shareLinks = extractDownloadableUrls(`watch ${shareUrl} please`);
+
+assert.equal(shareLinks.length, 1);
+assert.equal(shareLinks[0]?.url, shareUrl);
+assert.equal(extractDownloadableUrls('https://www.instagram.com/share/KvbSQlwq4/').length, 1);
+assert.equal(extractDownloadableUrls('https://instagram.com/share/p/BAKO-f_Mje').length, 1);
+assert.equal(extractDownloadableUrls('https://www.instagram.com/share/reel/KvbSQlwq4?igsh=xyz').length, 1);
+assert.equal(extractDownloadableUrls('https://www.instagram.com/share/reels/KvbSQlwq4/').length, 1);
+assert.equal(mediaIdentity(shareUrl), 'instagram.com/share/KvbSQlwq4');
+assert.notEqual(mediaIdentity(shareUrl), mediaIdentity('https://www.instagram.com/reel/DhLxf6HOnv5/'));
+assert.equal(
+  mediaIdentity('https://www.instagram.com/share/reel/KvbSQlwq4'),
+  'instagram.com/share/reel/KvbSQlwq4',
+);
+assert.notEqual(
+  mediaIdentity('https://www.instagram.com/share/reel/KvbSQlwq4'),
+  mediaIdentity('https://www.instagram.com/reel/KvbSQlwq4/'),
+);
+assert.equal(
+  mediaIdentity('https://www.instagram.com/share/p/BAKO-f_Mje'),
+  'instagram.com/share/p/BAKO-f_Mje',
+);
+assert.notEqual(
+  mediaIdentity('https://www.instagram.com/share/p/BAKO-f_Mje'),
+  mediaIdentity('https://www.instagram.com/p/BAKO-f_Mje/'),
+);
+
 // Callers take [0] only
 assert.equal(links[0]?.url.includes('instagram.com'), true);

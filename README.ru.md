@@ -24,7 +24,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 | Платформа | Медиа | Заметки |
 |-----------|--------|---------|
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
-| Instagram | Reels, посты, IGTV, stories | `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
+| Instagram | Reels, посты, IGTV, stories, `/share/` | Бот сначала раскрывает `/share/` в пост, потом качает как обычно. `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
 | YouTube | Видео и Shorts | [saveapi.org](https://saveapi.org/) 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **180 секунд** |
 
 Повторные URL кэшируются в Redis. Есть rate limit, i18n (en / ru), опциональный Sentry и Docker Compose для бота, Redis и локального Telegram Bot API.
@@ -34,7 +34,7 @@ Telegram-бот для **TikTok**, **Instagram** и **YouTube** (включая 
 1. Открой [@next_downloader_bot](https://t.me/next_downloader_bot)
 2. Вставь URL, например:
    - `https://vt.tiktok.com/...`
-   - `https://www.instagram.com/reel/...` или `/p/...`
+   - `https://www.instagram.com/reel/...`, `/p/...` или `/share/...`
    - `https://www.youtube.com/watch?v=...` или `/shorts/...`
 3. Дождись медиа. В личке бот ещё присылает текст поста, если его удалось вытащить.
 
