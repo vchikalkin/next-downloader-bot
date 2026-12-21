@@ -15,6 +15,7 @@ export const MSG_UNHANDLED = 'msg-unhandled';
 export const ERR_GENERIC = 'err-generic';
 export const ERR_INVALID_DOWNLOAD_URLS = 'err-invalid-download-urls';
 export const ERR_INVALID_INSTAGRAM_RESPONSE = 'err-invalid-instagram-response';
+export const ERR_INVALID_PINTEREST_RESPONSE = 'err-invalid-pinterest-response';
 export const ERR_INVALID_TIKTOK_RESPONSE = 'err-invalid-tiktok-response';
 export const ERR_INVALID_URL = 'err-invalid-url';
 export const ERR_LIMIT_EXCEEDED = 'err-limit-exceeded';

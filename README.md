@@ -15,7 +15,7 @@
   <a href="https://github.com/vchikalkin/next-downloader-bot"><img src="https://img.shields.io/github/stars/vchikalkin/next-downloader-bot?style=flat-square" alt="GitHub stars" /></a>
 </p>
 
-Telegram bot for **TikTok**, **Instagram**, and **YouTube** (including Shorts). Send a link in a private chat, a group, or a group with topics, and it returns the file. TikTok and Instagram come without watermarks when the source allows it.
+Telegram bot for **TikTok**, **Instagram**, **YouTube** (including Shorts), and **Pinterest**. Send a link in a private chat, a group, or a group with topics, and it returns the file. TikTok and Instagram come without watermarks when the source allows it.
 
 Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 
@@ -26,6 +26,7 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 | TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
 | Instagram | Reels, posts, IGTV, stories, `/share/` URLs | The bot resolves `/share/` to the post, then uses the usual path. `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
 | YouTube | Videos and Shorts | [saveapi.org](https://saveapi.org/) at 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **180 seconds** |
+| Pinterest | Image, carousel, video, and story pins | `/pin/` URLs, country domains, and `pin.it`. Built-in PinResource first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set. Videos up to **180 seconds** |
 
 Redis caches repeat URLs. There is rate limiting, English and Russian i18n, optional Sentry, and Docker Compose for the bot, Redis, and a local Telegram Bot API.
 
@@ -36,6 +37,7 @@ Redis caches repeat URLs. There is rate limiting, English and Russian i18n, opti
    - `https://vt.tiktok.com/...`
    - `https://www.instagram.com/reel/...`, `/p/...`, or `/share/...`
    - `https://www.youtube.com/watch?v=...` or `/shorts/...`
+   - `https://www.pinterest.com/pin/...` or `https://pin.it/...`
 3. Wait for the media. In a private chat the bot also sends the post text when it can extract one.
 
 ### Groups
@@ -58,7 +60,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 - [grammY](https://grammy.dev/) Telegram bot framework
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits and media cache
 - [Zod](https://zod.dev/) for env validation
-- [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram uses the same key only after the current download path fails
+- [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram and Pinterest use the same key only after the current download path fails
 - [Pino](https://getpino.io/) logging, optional [Sentry](https://sentry.io/)
 
 ## Prerequisites
@@ -118,7 +120,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `RATE_LIMIT_TIME` | no | `3000` | Rate-limit window in ms |
 | `SENTRY_DSN` | no | | Sentry DSN |
 | `YTDLP_PATH` | no | | Path to `yt-dlp` binary if not on `PATH` |
-| `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram fallback after the current download path fails. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
+| `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram and Pinterest fallback after the current download path fails. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
 
 For Compose with [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api), also set `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from [my.telegram.org](https://my.telegram.org).
 
@@ -138,7 +140,7 @@ Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-down
 ```
 apps/bot/                 Telegram bot (grammY)
   src/bot/features/       welcome, download, unhandled
-  src/utils/              tiktok, instagram, youtube / yt-dlp, redis, extract
+  src/utils/              tiktok, instagram, pinterest, youtube / yt-dlp, redis, extract
   locales/                en.ftl, ru.ftl
 packages/                 shared eslint / typescript / lint-staged configs
 docker-compose.yml        production stack
