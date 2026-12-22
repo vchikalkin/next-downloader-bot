@@ -1,0 +1,14 @@
+import { Composer } from 'grammy';
+import { PAYSUPPORT_TEXT, SUPPORT_TEXT, TERMS_TEXT } from '@/constants/i18n';
+import type { Context } from '../context';
+import { logHandle } from '../helpers/logging';
+
+const composer = new Composer<Context>();
+
+composer.command('terms', logHandle('command-terms'), (ctx) => ctx.reply(ctx.t(TERMS_TEXT)));
+composer.command('paysupport', logHandle('command-paysupport'), (ctx) =>
+  ctx.reply(ctx.t(PAYSUPPORT_TEXT)),
+);
+composer.command('support', logHandle('command-support'), (ctx) => ctx.reply(ctx.t(SUPPORT_TEXT)));
+
+export { composer as legal };

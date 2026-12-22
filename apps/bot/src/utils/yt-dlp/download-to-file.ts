@@ -1,7 +1,9 @@
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
+import { ERR_STREAM } from '@/constants/i18n';
+import { withLargeDownloadSlot } from '@/plus/large-download';
+import { mediaRoot } from '@/plus/media-dir';
+import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, isRecord } from '../extract';
 import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 import { runYtDlp } from './yt-dlp';
@@ -9,8 +11,11 @@ import { runYtDlp } from './yt-dlp';
 // Adaptive + -S res:360: height<=360 alone keeps 144p on vertical Shorts (height is the long edge).
 const YOUTUBE_FORMAT = 'bv*+ba/b[height<=360]/b[width<=360]/18/worst';
 const YOUTUBE_FORMAT_SORT = 'res:360';
+const YOUTUBE_PLUS_FORMAT = 'bv*[height<=1080]+ba/b[height<=1080]/b';
+const YOUTUBE_PLUS_FORMAT_SORT = 'res:1080';
 const INSTAGRAM_FORMAT =
   'b[height<=720][ext=mp4]/b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b/best';
+const INSTAGRAM_PLUS_FORMAT = 'bv*+ba/b/best';
 
 export interface YtDlpVideoResult {
   caption?: string;
@@ -76,84 +81,114 @@ async function findLargestVideoFile(dir: string): Promise<string> {
     throw new Error(`yt-dlp produced empty file (${String(videoFile.size)} bytes)`);
   }
 
+  if (videoFile.size > currentLimits().maxBytes) {
+    throw new Error(`download failed: exceeds ${String(currentLimits().maxBytes)} bytes`);
+  }
+
   return videoFile.path;
 }
 
+function isLiveStatus(value: string): boolean {
+  const status = value.trim().toLowerCase();
+
+  return ['is_live', 'is_upcoming', 'post_live'].includes(status);
+}
+
 async function assertUrlDuration(url: string): Promise<void> {
-  const raw = await runYtDlp(['--print', 'duration', '--force-ipv4', '--no-playlist', url]);
-  const duration = Number(raw.trim());
+  const raw = await runYtDlp([
+    '--print',
+    'live_status',
+    '--print',
+    'duration',
+    '--force-ipv4',
+    '--no-playlist',
+    url,
+  ]);
+  const [liveStatus = '', durationRaw = ''] = raw.split(/\r?\n/u);
+
+  if (isLiveStatus(liveStatus)) {
+    throw new Error(ERR_STREAM);
+  }
+
+  const duration = Number(durationRaw.trim());
 
   assertMaxVideoDuration(Number.isFinite(duration) ? duration : null);
 }
 
 export async function downloadToFile(url: string, outDir?: string): Promise<string> {
-  const dir = outDir ?? (await mkdtemp(join(tmpdir(), 'yt-dlp-')));
-  const outputTemplate = join(dir, '%(id)s.%(ext)s');
+  return withLargeDownloadSlot(async () => {
+    const dir = outDir ?? (await mkdtemp(join(mediaRoot(), 'yt-dlp-')));
+    const outputTemplate = join(dir, '%(id)s.%(ext)s');
+    const isPlus = currentLimits().plan === 'plus';
 
-  try {
-    await assertUrlDuration(url);
+    try {
+      await assertUrlDuration(url);
 
-    await runYtDlp([
-      '-f',
-      YOUTUBE_FORMAT,
-      '-S',
-      YOUTUBE_FORMAT_SORT,
-      '--force-ipv4',
-      '--no-playlist',
-      '--merge-output-format',
-      'mp4',
-      '--max-filesize',
-      String(MAX_DOWNLOAD_BYTES),
-      '-o',
-      outputTemplate,
-      url,
-    ]);
+      await runYtDlp([
+        '-f',
+        isPlus ? YOUTUBE_PLUS_FORMAT : YOUTUBE_FORMAT,
+        '-S',
+        isPlus ? YOUTUBE_PLUS_FORMAT_SORT : YOUTUBE_FORMAT_SORT,
+        '--force-ipv4',
+        '--no-playlist',
+        '--merge-output-format',
+        'mp4',
+        '--max-filesize',
+        String(currentLimits().maxBytes),
+        '-o',
+        outputTemplate,
+        url,
+      ]);
 
-    return await findLargestVideoFile(dir);
-  } catch (error) {
-    await rm(dir, { force: true, recursive: true }).catch(() => undefined);
-    throw error;
-  }
+      return await findLargestVideoFile(dir);
+    } catch (error) {
+      await rm(dir, { force: true, recursive: true }).catch(() => undefined);
+      throw error;
+    }
+  });
 }
 
 export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoResult> {
-  const dir = await mkdtemp(join(tmpdir(), 'yt-dlp-'));
-  const outputTemplate = join(dir, '%(id)s.%(ext)s');
+  return withLargeDownloadSlot(async () => {
+    const dir = await mkdtemp(join(mediaRoot(), 'yt-dlp-'));
+    const outputTemplate = join(dir, '%(id)s.%(ext)s');
+    const isPlus = currentLimits().plan === 'plus';
 
-  try {
-    const stdout = await runYtDlp([
-      '--no-update',
-      '--playlist-items',
-      '1',
-      '--retries',
-      '0',
-      '--fragment-retries',
-      '0',
-      '--extractor-retries',
-      '0',
-      '--file-access-retries',
-      '0',
-      '--force-ipv4',
-      '--max-filesize',
-      String(MAX_DOWNLOAD_BYTES),
-      '-f',
-      INSTAGRAM_FORMAT,
-      '--merge-output-format',
-      'mp4',
-      '--print-json',
-      '-o',
-      outputTemplate,
-      url,
-    ]);
-    const filePath = await findLargestVideoFile(dir);
-    const { caption, duration } = parseYtDlpMeta(stdout);
-    const resolvedDuration = duration ?? (await probeDurationSeconds(filePath));
+    try {
+      const stdout = await runYtDlp([
+        '--no-update',
+        '--playlist-items',
+        '1',
+        '--retries',
+        '0',
+        '--fragment-retries',
+        '0',
+        '--extractor-retries',
+        '0',
+        '--file-access-retries',
+        '0',
+        '--force-ipv4',
+        '--max-filesize',
+        String(currentLimits().maxBytes),
+        '-f',
+        isPlus ? INSTAGRAM_PLUS_FORMAT : INSTAGRAM_FORMAT,
+        '--merge-output-format',
+        'mp4',
+        '--print-json',
+        '-o',
+        outputTemplate,
+        url,
+      ]);
+      const filePath = await findLargestVideoFile(dir);
+      const { caption, duration } = parseYtDlpMeta(stdout);
+      const resolvedDuration = duration ?? (await probeDurationSeconds(filePath));
 
-    assertMaxVideoDuration(resolvedDuration);
+      assertMaxVideoDuration(resolvedDuration);
 
-    return { caption, filePath };
-  } catch (error) {
-    await rm(dir, { force: true, recursive: true }).catch(() => undefined);
-    throw error;
-  }
+      return { caption, filePath };
+    } catch (error) {
+      await rm(dir, { force: true, recursive: true }).catch(() => undefined);
+      throw error;
+    }
+  });
 }

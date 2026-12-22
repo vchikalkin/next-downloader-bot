@@ -1,7 +1,9 @@
 import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { asNumber, asString, browserUserAgent, downloadToTempFile, isRecord } from './extract';
+import { ERR_INVALID_INSTAGRAM_RESPONSE } from '@/constants/i18n';
+import { currentLimits } from '@/plus/plan-context';
+import { asNumber, asString, browserUserAgent, downloadFirstFitting, isRecord } from './extract';
+import { isProductLimitError } from './product-limit';
 import { instagramSaveApiAttempts, saveApiJson } from './saveapi';
 import { assertMaxVideoDuration, probeDurationSeconds } from './video-duration';
 
@@ -13,6 +15,7 @@ export interface InstagramSaveApiMedia {
   durationSeconds: number | null;
   images: string[];
   videoUrl: string | null;
+  videoUrls: string[];
 }
 
 interface SaveApiVideoCandidate {
@@ -34,6 +37,14 @@ function pickSaveApiVideoUrl(videos: SaveApiVideoCandidate[]): string | null {
 
     const bestWidth = best?.width ?? null;
 
+    if (currentLimits().plan === 'plus') {
+      if (bestWidth === null || bestWidth <= 0 || candidate.width > bestWidth) {
+        best = candidate;
+      }
+
+      continue;
+    }
+
     if (
       bestWidth === null ||
       bestWidth <= 0 ||
@@ -44,6 +55,37 @@ function pickSaveApiVideoUrl(videos: SaveApiVideoCandidate[]): string | null {
   }
 
   return best?.url ?? null;
+}
+
+function rankedSaveApiVideoUrls(videos: SaveApiVideoCandidate[]): string[] {
+  const preferred = pickSaveApiVideoUrl(videos);
+
+  if (currentLimits().plan !== 'plus') {
+    return preferred ? [preferred] : [];
+  }
+
+  const ranked: SaveApiVideoCandidate[] = [];
+
+  for (const candidate of videos) {
+    const width = candidate.width ?? 0;
+    const index = ranked.findIndex((current) => (current.width ?? 0) < width);
+
+    if (index === -1) {
+      ranked.push(candidate);
+    } else {
+      ranked.splice(index, 0, candidate);
+    }
+  }
+
+  const urls: string[] = [];
+
+  for (const candidate of ranked) {
+    if (!urls.includes(candidate.url)) {
+      urls.push(candidate.url);
+    }
+  }
+
+  return urls;
 }
 
 export function parseInstagramSaveApiMedia(payload: Record<string, unknown>): InstagramSaveApiMedia {
@@ -74,6 +116,7 @@ export function parseInstagramSaveApiMedia(payload: Record<string, unknown>): In
   }
 
   const videoUrl = pickSaveApiVideoUrl(videos);
+  const videoUrls = rankedSaveApiVideoUrls(videos);
 
   const meta = isRecord(payload.meta) ? payload.meta : null;
   const caption = meta ? (asString(meta.text) ?? asString(meta.title) ?? undefined) : undefined;
@@ -83,6 +126,7 @@ export function parseInstagramSaveApiMedia(payload: Record<string, unknown>): In
     durationSeconds: meta ? asNumber(meta.duration) : null,
     images,
     videoUrl,
+    videoUrls,
   };
 }
 
@@ -91,7 +135,7 @@ export function shouldFallbackInstagramToSaveApi(error: unknown, hasSaveApiKey: 
     return false;
   }
 
-  return !(error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED);
+  return !isProductLimitError(error);
 }
 
 export async function downloadInstagramViaSaveApi(url: string): Promise<{
@@ -107,11 +151,9 @@ export async function downloadInstagramViaSaveApi(url: string): Promise<{
       assertMaxVideoDuration(media.durationSeconds);
     }
 
-    const filePath = await downloadToTempFile(
-      {
-        headers: { 'user-agent': browserUserAgent() },
-        url: media.videoUrl,
-      },
+    const filePath = await downloadFirstFitting(
+      media.videoUrls,
+      { 'user-agent': browserUserAgent() },
       'mp4',
       instagramSaveApiAttempts,
     );

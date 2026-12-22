@@ -1,19 +1,21 @@
-import { createHash } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { rm, stat } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { GrammyError, InputFile } from 'grammy';
 import { cluster } from 'radashi';
 import { code, expandableBlockquote, fmt } from '@grammyjs/parse-mode';
 import type { MessageEntity } from '@grammyjs/types';
+import { env } from '@/config/env';
 import { TTL_URLS } from '@/config/redis';
+import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
 import { browserUserAgent } from '@/utils/extract';
 import { mediaFetch, readResponseBuffer } from '@/utils/extract/http';
 import { assertPublicHttpUrl } from '@/utils/extract/public-url';
 import { redis } from '@/utils/redis';
 import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
+import { mediaCacheKeys } from './cache-keys';
 import { replyParams } from './chat';
-import { mediaIdentity } from './extract';
 import { parseCachedPhotoIds } from './photo-cache';
 import type { DownloadResult } from './platform';
 
@@ -27,11 +29,7 @@ export interface SendMediaOptions {
   replyToMessageId?: number;
 }
 
-function mediaCacheKeys(url: string) {
-  const id = createHash('sha256').update(mediaIdentity(url)).digest('hex');
-
-  return { caption: `caption:${id}`, photos: `photos:${id}`, video: `video:${id}` };
-}
+export { mediaCacheKeys } from './cache-keys';
 
 interface CaptionCacheKeys {
   caption: string;
@@ -303,7 +301,12 @@ async function sendVideoAndCache(context: Context, opts: SendVideoOptions) {
     return existingContentMessageId;
   }
 
-  const { video, ...videoMessage } = await context.replyWithVideo(new InputFile(videoFilePath), {
+  const { size } = await stat(videoFilePath);
+  const videoInput =
+    size > MAX_DOWNLOAD_BYTES && env.TELEGRAM_LOCAL
+      ? pathToFileURL(videoFilePath).href
+      : new InputFile(videoFilePath);
+  const { video, ...videoMessage } = await context.replyWithVideo(videoInput, {
     ...attributionCaption,
     reply_parameters: replyParams(replyToMessageId),
   });

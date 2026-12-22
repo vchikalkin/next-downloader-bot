@@ -65,6 +65,7 @@ const video = parsePinterestPinMedia({
 });
 
 assert.equal(video.videoUrl, 'https://v1.pinimg.com/videos/mc/720p/a.mp4');
+assert.deepEqual(video.videoUrls, ['https://v1.pinimg.com/videos/mc/720p/a.mp4']);
 assert.equal(video.durationSeconds, 57.7);
 assert.deepEqual(video.images, []);
 

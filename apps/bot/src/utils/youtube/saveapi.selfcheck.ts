@@ -54,6 +54,30 @@ assert.equal(
 );
 
 assert.equal(pickYoutubeQuality([], max), '480p');
+assert.equal(pickYoutubeQuality([], max, true), '1080p');
+assert.equal(
+  pickYoutubeQuality(
+    [
+      { fileSize: 20_000_000, quality: '720p' },
+      { fileSize: 40_000_000, quality: '1080p' },
+      { fileSize: 90_000_000, quality: '1440p' },
+    ],
+    500 * 1024 * 1024,
+    true,
+  ),
+  '1080p',
+);
+assert.equal(
+  pickYoutubeQuality(
+    [
+      { fileSize: 40_000_000, quality: '720p' },
+      { fileSize: 600_000_000, quality: '1080p' },
+    ],
+    500 * 1024 * 1024,
+    true,
+  ),
+  '720p',
+);
 
 assert.throws(() => {
   return pickYoutubeQuality(

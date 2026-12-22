@@ -1,6 +1,7 @@
 import { Composer } from 'grammy';
 import { fmt, link as platformLink } from '@grammyjs/parse-mode';
 import { ERR_INVALID_URL, MSG_SENT_BY } from '@/constants/i18n';
+import { planFor } from '@/plus/access';
 import type { Context } from '../../context';
 import { logHandle } from '../../helpers/logging';
 import { canBotDeleteMessages, replyDownloadError } from './chat';
@@ -18,6 +19,14 @@ const platformLabel: Record<Platform, string> = {
 
 const composer = new Composer<Context>();
 const feature = composer.chatType(['group', 'supergroup']);
+
+async function planForSafe(telegramId: number): Promise<'free' | 'plus'> {
+  try {
+    return await planFor(telegramId);
+  } catch {
+    return 'free';
+  }
+}
 
 function mentionsBot(context: Context): boolean {
   const username = context.me.username.toLowerCase();
@@ -54,6 +63,7 @@ function attributionCaption(
   context: Context,
   username: string | undefined,
   url: string,
+  hasPlus: boolean,
 ): AttributionCaption | undefined {
   if (!username) {
     return undefined;
@@ -65,7 +75,8 @@ function attributionCaption(
     return undefined;
   }
 
-  const prefix = context.t(MSG_SENT_BY, { username: `@${username}` });
+  const handle = hasPlus ? `⭐ @${username}` : `@${username}`;
+  const prefix = context.t(MSG_SENT_BY, { username: handle });
   const formatted = fmt`${prefix} ${platformLink(url)}${platformLabel[platform]}${platformLink}`;
 
   return {
@@ -88,9 +99,14 @@ feature
 
     const canDelete = await canBotDeleteMessages(context);
     const linkAuthor = source.from?.username;
+    const plusUserId = source.from?.id;
+    const hasPlus = plusUserId ? (await planForSafe(plusUserId)) === 'plus' : false;
 
     await downloadLink(context, link, {
-      attributionCaption: canDelete ? attributionCaption(context, linkAuthor, link.url) : undefined,
+      attributionCaption: canDelete
+        ? attributionCaption(context, linkAuthor, link.url, hasPlus)
+        : undefined,
+      plusUserId,
       replaceMessageIds: canDelete
         ? [source.message_id, context.message.message_id]
         : undefined,
@@ -110,11 +126,14 @@ feature
     }
 
     const canDelete = await canBotDeleteMessages(context);
+    const plusUserId = context.from.id;
+    const hasPlus = (await planForSafe(plusUserId)) === 'plus';
 
     await downloadLink(context, link, {
       attributionCaption: canDelete
-        ? attributionCaption(context, context.from.username, link.url)
+        ? attributionCaption(context, context.from.username, link.url, hasPlus)
         : undefined,
+      plusUserId,
       replaceMessageIds: canDelete ? [context.message.message_id] : undefined,
       replyToMessageId: context.message.message_id,
       showStatus: false,

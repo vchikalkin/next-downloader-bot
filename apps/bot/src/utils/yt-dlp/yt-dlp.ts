@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
-
-const YTDLP_TIMEOUT_MS = 120_000;
+import { currentLimits } from '@/plus/plan-context';
 
 function getYtDlpPath(): string {
   // ponytail: read process.env so selfcheck can import yt-dlp helpers without loading env schema
@@ -10,6 +9,7 @@ function getYtDlpPath(): string {
 export function runYtDlp(args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const ytDlpPath = getYtDlpPath();
+    const { timeoutMs } = currentLimits();
     const child = spawn(ytDlpPath, ['--socket-timeout', '30', '--no-warnings', ...args]);
 
     let output = '';
@@ -23,8 +23,8 @@ export function runYtDlp(args: string[]): Promise<string> {
 
       isSettled = true;
       child.kill('SIGKILL');
-      reject(new Error(`yt-dlp timed out after ${String(YTDLP_TIMEOUT_MS)}ms`));
-    }, YTDLP_TIMEOUT_MS);
+      reject(new Error(`yt-dlp timed out after ${String(timeoutMs)}ms`));
+    }, timeoutMs);
 
     child.stdout.on('data', (data: Buffer) => {
       output = output + data.toString();

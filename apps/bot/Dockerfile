@@ -39,6 +39,8 @@ RUN printf '%s\n' \
     'TELEGRAM_API_ROOT=http://localhost:8081' \
     'REDIS_PASSWORD=build' \
     'DONATE_LINK=https://example.com' \
+    'DATABASE_URL=postgres://build' \
+    'ADMIN_TELEGRAM_ID=1' \
     > .env
 
 RUN dotenv -e .env turbo run build --filter=${PROJECT}...
@@ -64,6 +66,7 @@ RUN apk add --no-cache \
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 botuser
+RUN mkdir -p /media && chown botuser:nodejs /media
 USER botuser
 
 WORKDIR /app

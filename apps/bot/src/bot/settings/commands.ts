@@ -3,7 +3,15 @@ import { Command, CommandGroup } from '@grammyjs/commands';
 import type { LanguageCode } from '@grammyjs/types';
 import type { Context } from '@/bot/context';
 import { i18n } from '@/bot/i18n';
-import { commandDescriptionKey, START } from '@/constants/i18n';
+import {
+  commandDescriptionKey,
+  DONATE,
+  PAYSUPPORT,
+  PLUS,
+  START,
+  SUPPORT,
+  TERMS,
+} from '@/constants/i18n';
 
 function createCommand(name: string) {
   return new Command(name, i18n.t('en', commandDescriptionKey(name))).addToScope({
@@ -24,15 +32,11 @@ function addLocalizations(command: Command) {
 }
 
 export async function setCommands({ api }: Bot<Context>) {
-  const start = createCommand(START);
+  const commands = [START, PLUS, DONATE, TERMS, PAYSUPPORT, SUPPORT].map((name) =>
+    addLocalizations(createCommand(name)),
+  );
 
-  const commands = [start];
-
-  for (const command of commands) {
-    addLocalizations(command);
-  }
-
-  const commandsGroup = new CommandGroup().add([start]);
+  const commandsGroup = new CommandGroup().add(commands);
 
   await commandsGroup.setCommands({ api });
 }

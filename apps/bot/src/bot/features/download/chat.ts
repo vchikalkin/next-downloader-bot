@@ -1,5 +1,12 @@
 import * as sentry from '@sentry/node';
-import { ERR_GENERIC } from '@/constants/i18n';
+import {
+  ERR_FILE_TOO_BIG,
+  ERR_GENERIC,
+  ERR_VIDEO_DURATION_EXCEEDED,
+  PLUS_BUTTON,
+} from '@/constants/i18n';
+import { sentryError } from '@/plus/db';
+import { currentLimits } from '@/plus/plan-context';
 import type { Context } from '../../context';
 import { isExpectedTelegramChatError } from '../../helpers/telegram-errors';
 
@@ -61,18 +68,52 @@ export async function canBotDeleteMessages(context: Context): Promise<boolean> {
   }
 }
 
+function errorKey(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+
+  if (message.startsWith('err-')) {
+    return message;
+  }
+
+  if (message.includes('exceeds') || message.includes('max-filesize')) {
+    return ERR_FILE_TOO_BIG;
+  }
+
+  return ERR_GENERIC;
+}
+
 export async function replyDownloadError(
   context: Context,
   error: unknown,
   replyToMessageId?: number,
 ) {
-  const message = error instanceof Error ? error.message : String(error);
-  const options = { reply_parameters: replyParams(replyToMessageId) };
-  const text = message.startsWith('err-') ? context.t(message) : context.t(ERR_GENERIC);
+  const key = errorKey(error);
+  const text = context.t(key);
+  const shouldShowPlus =
+    key === ERR_VIDEO_DURATION_EXCEEDED &&
+    currentLimits().plan === 'free' &&
+    Boolean(context.me.username);
+  const options = {
+    reply_parameters: replyParams(replyToMessageId),
+    ...(shouldShowPlus
+      ? {
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: context.t(PLUS_BUTTON),
+                  url: `https://t.me/${context.me.username}?start=plus`,
+                },
+              ],
+            ],
+          },
+        }
+      : {}),
+  };
 
   // Locale keys are expected product errors. yt-dlp failures stay in Sentry Issues.
-  if (!message.startsWith('err-')) {
-    sentry.captureException(error);
+  if (key === ERR_GENERIC) {
+    sentry.captureException(sentryError(error));
   }
 
   try {

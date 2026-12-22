@@ -1,5 +1,6 @@
 import * as sentry from '@sentry/node';
-import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { ERR_INVALID_INSTAGRAM_RESPONSE } from '@/constants/i18n';
+import { currentLimits } from '@/plus/plan-context';
 import {
   asNumber,
   asString,
@@ -7,7 +8,7 @@ import {
   browserFingerprint,
   browserUserAgent,
   createNet,
-  downloadToTempFile,
+  downloadFirstFitting,
   instagramAppUserAgent,
   isRecord,
   navigationHeaders,
@@ -15,11 +16,16 @@ import {
 } from './extract';
 import { downloadInstagramViaSaveApi, shouldFallbackInstagramToSaveApi } from './instagram-saveapi';
 import { logger } from './logger';
+import { isProductLimitError } from './product-limit';
 import { saveApiKey } from './saveapi';
 import { assertMaxVideoDuration } from './video-duration';
 import { downloadInstagramVideo } from './yt-dlp';
 
 const PREFERRED_WIDTH = 720;
+
+function preferredWidth(): number | null {
+  return currentLimits().plan === 'plus' ? null : PREFERRED_WIDTH;
+}
 const APP_ID = '936619743392459';
 const INSTAGRAM_ATTEMPTS = 1;
 
@@ -227,7 +233,55 @@ async function resolveInstagramShareUrl(url: string): Promise<string> {
   throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
 }
 
-function selectVersion(value: unknown, preferredWidth: number): string | null {
+function rankedVersionUrls(value: unknown, fallback: string | null): string[] {
+  if (currentLimits().plan !== 'plus') {
+    const selected = selectVersion(value, preferredWidth()) ?? fallback;
+
+    return selected ? [selected] : [];
+  }
+
+  const versions = Array.isArray(value) ? value.filter(isRecord) : [];
+  const ranked: RankedVideoUrl[] = [];
+
+  for (const candidate of versions) {
+    const url = asString(candidate.url);
+
+    if (!url) {
+      continue;
+    }
+
+    const width = asNumber(candidate.width) ?? 0;
+    const index = ranked.findIndex((current) => current.width < width);
+    const item = { url, width };
+
+    if (index === -1) {
+      ranked.push(item);
+    } else {
+      ranked.splice(index, 0, item);
+    }
+  }
+
+  const urls: string[] = [];
+
+  for (const candidate of ranked) {
+    if (!urls.includes(candidate.url)) {
+      urls.push(candidate.url);
+    }
+  }
+
+  if (urls.length === 0 && fallback) {
+    urls.push(fallback);
+  }
+
+  return urls;
+}
+
+interface RankedVideoUrl {
+  url: string;
+  width: number;
+}
+
+function selectVersion(value: unknown, targetWidth: number | null): string | null {
   const versions = Array.isArray(value) ? value.filter(isRecord) : [];
   let best: Json | null = null;
 
@@ -240,7 +294,15 @@ function selectVersion(value: unknown, preferredWidth: number): string | null {
 
     const currentWidth = best ? asNumber(best.width) : null;
 
-    if (currentWidth === null || Math.abs(width - preferredWidth) < Math.abs(currentWidth - preferredWidth)) {
+    if (targetWidth === null) {
+      if (currentWidth === null || width > currentWidth) {
+        best = candidate;
+      }
+
+      continue;
+    }
+
+    if (currentWidth === null || Math.abs(width - targetWidth) < Math.abs(currentWidth - targetWidth)) {
       best = candidate;
     }
   }
@@ -311,7 +373,12 @@ function mediaVideoDuration(media: Json): number | null {
   return dashDurationSeconds(media.video_dash_manifest);
 }
 
-function collectMediaUrls(media: Json): { images: string[]; videoDuration: number | null; videoUrl: string | null } {
+function collectMediaUrls(media: Json): {
+  images: string[];
+  videoDuration: number | null;
+  videoUrl: string | null;
+  videoUrls: string[];
+} {
   const sidecar =
     isRecord(media.edge_sidecar_to_children) && Array.isArray(media.edge_sidecar_to_children.edges)
       ? media.edge_sidecar_to_children.edges
@@ -321,6 +388,7 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
     const images: string[] = [];
     let videoDuration: number | null = null;
     let videoUrl: string | null = null;
+    let videoUrls: string[] = [];
 
     for (const edge of sidecar) {
       const node = isRecord(edge) && isRecord(edge.node) ? edge.node : null;
@@ -329,11 +397,12 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
         continue;
       }
 
-      const itemVideo = selectVersion(node.video_versions, PREFERRED_WIDTH) ?? asString(node.video_url);
+      const itemVideo = selectVersion(node.video_versions, preferredWidth()) ?? asString(node.video_url);
 
       if (itemVideo && !videoUrl) {
         videoDuration = mediaVideoDuration(node);
         videoUrl = itemVideo;
+        videoUrls = rankedVersionUrls(node.video_versions, asString(node.video_url));
       } else {
         const itemImage = selectImage(node);
 
@@ -343,7 +412,7 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
       }
     }
 
-    return { images, videoDuration, videoUrl };
+    return { images, videoDuration, videoUrl, videoUrls };
   }
 
   const carousel = Array.isArray(media.carousel_media) ? media.carousel_media.filter(isRecord) : [];
@@ -352,13 +421,15 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
     const images: string[] = [];
     let videoDuration: number | null = null;
     let videoUrl: string | null = null;
+    let videoUrls: string[] = [];
 
     for (const item of carousel) {
-      const itemVideo = selectVersion(item.video_versions, PREFERRED_WIDTH) ?? asString(item.video_url);
+      const itemVideo = selectVersion(item.video_versions, preferredWidth()) ?? asString(item.video_url);
 
       if (itemVideo && !videoUrl) {
         videoDuration = mediaVideoDuration(item);
         videoUrl = itemVideo;
+        videoUrls = rankedVersionUrls(item.video_versions, asString(item.video_url));
       } else {
         const itemImage = selectImage(item);
 
@@ -368,18 +439,23 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
       }
     }
 
-    return { images, videoDuration, videoUrl };
+    return { images, videoDuration, videoUrl, videoUrls };
   }
 
-  const video = selectVersion(media.video_versions, PREFERRED_WIDTH) ?? asString(media.video_url);
+  const video = selectVersion(media.video_versions, preferredWidth()) ?? asString(media.video_url);
 
   if (video) {
-    return { images: [], videoDuration: mediaVideoDuration(media), videoUrl: video };
+    return {
+      images: [],
+      videoDuration: mediaVideoDuration(media),
+      videoUrl: video,
+      videoUrls: rankedVersionUrls(media.video_versions, asString(media.video_url)),
+    };
   }
 
   const image = selectImage(media);
 
-  return { images: image ? [image] : [], videoDuration: null, videoUrl: null };
+  return { images: image ? [image] : [], videoDuration: null, videoUrl: null, videoUrls: [] };
 }
 
 function hasUsableMedia(media: Json, isVideoRequired: boolean): boolean {
@@ -804,6 +880,10 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
 
       return { caption: video.caption, filePath: video.filePath, images: [] };
     } catch (error) {
+      if (isProductLimitError(error)) {
+        throw error;
+      }
+
       // yt-dlp is missing, rate-limited, or failed on a reel. Built-in resolver below.
       logger.warn(
         { error: error instanceof Error ? error.message : String(error), url },
@@ -819,17 +899,15 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
 
   const media = await resolveInstagramMedia(url);
 
-  const { images, videoDuration, videoUrl } = collectMediaUrls(media);
+  const { images, videoDuration, videoUrl, videoUrls } = collectMediaUrls(media);
   const caption = mediaCaption(media);
 
   if (videoUrl) {
     assertMaxVideoDuration(videoDuration);
 
-    const filePath = await downloadToTempFile(
-      {
-        headers: { 'user-agent': browserUserAgent() },
-        url: videoUrl,
-      },
+    const filePath = await downloadFirstFitting(
+      videoUrls,
+      { 'user-agent': browserUserAgent() },
       'mp4',
       INSTAGRAM_ATTEMPTS,
     );
@@ -844,9 +922,6 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
   return { caption, images };
 }
 
-function isDurationLimit(error: unknown): boolean {
-  return error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED;
-}
 
 export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
   let mediaUrl = url;
@@ -871,7 +946,7 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
     try {
       return await downloadInstagramViaSaveApi(mediaUrl);
     } catch (saveApiError) {
-      if (isDurationLimit(saveApiError)) {
+      if (isProductLimitError(saveApiError)) {
         throw saveApiError;
       }
 

@@ -1,4 +1,4 @@
-export { downloadToTempFile } from './download-temp';
+export { downloadFirstFitting, downloadToTempFile } from './download-temp';
 export {
   browserFingerprint,
   browserUserAgent,

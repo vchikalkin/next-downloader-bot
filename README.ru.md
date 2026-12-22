@@ -25,10 +25,31 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 |-----------|--------|---------|
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
 | Instagram | Reels, посты, IGTV, stories, `/share/` | Бот сначала раскрывает `/share/` в пост, потом качает как обычно. `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
-| YouTube | Видео и Shorts | [saveapi.org](https://saveapi.org/) 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **180 секунд** |
-| Pinterest | Фото, карусель, видео и story-пины | Ссылки `/pin/`, страновые домены и `pin.it`. Сначала встроенный PinResource. Если этот путь не скачал пин, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/). Видео до **180 секунд** |
+| YouTube | Видео и Shorts | Бесплатно: [saveapi.org](https://saveapi.org/) около 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **3 минут** и **50 МБ**. Plus: до **1080p**, **20 минут**, **500 МБ** |
+| Pinterest | Фото, карусель, видео и story-пины | Ссылки `/pin/`, страновые домены и `pin.it`. Сначала встроенный PinResource. Если этот путь не скачал пин, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/). Бесплатные видео до **3 минут** |
 
-Повторные URL кэшируются в Redis. Есть rate limit, i18n (en / ru), опциональный Sentry и Docker Compose для бота, Redis и локального Telegram Bot API.
+Повторные URL кэшируются в Redis отдельно для бесплатного режима и Plus. Есть rate limit, i18n (en / ru), опциональный Sentry, PostgreSQL для Plus и Docker Compose для бота, Redis и локального Telegram Bot API.
+
+## Plus
+
+Plus личный. Оплата только Telegram Stars в личке с ботом.
+
+| Срок | Цена | Как платят |
+|------|------|------------|
+| 1 месяц | 150 ★ | продление каждые 30 дней |
+| 3 месяца | 400 ★ | разовый платёж |
+| 6 месяцев | 700 ★ | разовый платёж |
+| 12 месяцев | 1100 ★ | разовый платёж |
+
+`/plus` открывает сроки. Пробные 3 дня один раз на аккаунт. Точные лимиты в `/terms`. Вопросы оплаты: `/paysupport`. Остальная помощь: `/support`. `/donate` — добровольная благодарность, Plus не включает.
+
+Бесплатно остаётся 3 минуты, текущее качество и 50 МБ. Стримы не качаются.
+
+## Команды
+
+Меню лички: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
+
+Админ, не в меню: `/grant` с Telegram ID или ответом на пересланное сообщение, `/stats`.
 
 ## Попробовать
 
@@ -46,7 +67,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 
 Чтобы бот видел все ссылки, выключи Group Privacy в [@BotFather](https://t.me/BotFather) или сделай его админом. Иначе Telegram отдаёт только @упоминания и ответы на сообщения бота.
 
-Если бот админ с правом **Удаление сообщений**, он удаляет исходную ссылку (и твоё сообщение с @упоминанием, если оно было) и шлёт медиа с подписью: `by @user from TikTok` / `Прислал @user из TikTok`. Так обычно и ставят бота в группах и топиках.
+Если бот админ с правом **Удаление сообщений**, он удаляет исходную ссылку (и твоё сообщение с @упоминанием, если оно было) и шлёт медиа с подписью: `by @user from TikTok` / `Прислал @user из TikTok`. Если у автора ссылки есть Plus, перед ником стоит `⭐`. Так обычно и ставят бота в группах и топиках.
 
 Без права удаления бот отвечает reply на ссылку и оставляет сообщение на месте. Подписи «Прислал…» на медиа нет, текст поста с платформы приходит только в личке.
 
@@ -59,6 +80,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) — фреймворк Telegram-бота
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit и кэш медиа
+- PostgreSQL — пользователи, Plus, пробный период, платежи и админские выдачи
 - [Zod](https://zod.dev/) — валидация env
 - [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram и Pinterest берут тот же ключ только после сбоя текущего скачивания
 - [Pino](https://getpino.io/) — логи, опционально [Sentry](https://sentry.io/)
@@ -68,6 +90,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 - Node.js >= 18
 - pnpm 9.15.9 (см. `packageManager` в корневом `package.json`)
 - Redis
+- PostgreSQL
 - Токен бота из [@BotFather](https://t.me/BotFather)
 - Для YouTube вне Docker: `yt-dlp` в `PATH` (или задай `YTDLP_PATH`)
 
@@ -85,6 +108,8 @@ pnpm install
 BOT_TOKEN=
 TELEGRAM_API_ROOT=https://api.telegram.org
 DONATE_LINK=https://example.com
+DATABASE_URL=postgres://user:pass@localhost:5432/bot
+ADMIN_TELEGRAM_ID=
 
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -112,7 +137,11 @@ pnpm start
 |------------|-------------|--------------|----------|
 | `BOT_TOKEN` | да | | Токен от @BotFather |
 | `TELEGRAM_API_ROOT` | да | | Базовый URL API (`https://api.telegram.org` или локальный Bot API) |
-| `DONATE_LINK` | да | | Ссылка в описании бота / тексте доната |
+| `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `RU Cards` |
+| `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require` |
+| `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant` и `/stats` |
+| `MEDIA_DIR` | нет | temp ОС | Общая папка, которую читает локальный Bot API |
+| `TELEGRAM_LOCAL` | нет | выкл | `1`, если Bot API запущен с `--local` |
 | `REDIS_PASSWORD` | да | | Пароль Redis |
 | `REDIS_HOST` | нет | `redis` | Хост Redis |
 | `REDIS_PORT` | нет | `6379` | Порт Redis |
@@ -147,7 +176,9 @@ docker-compose.yml        продакшен-стек
 docker-compose.dev.yml    локальная сборка + порты Redis / Bot API
 ```
 
-Скачивание: проверка URL → платформа → Redis-кэш или загрузка → отправка медиа → кэш file id для следующего такого же URL.
+Скачивание: проверка URL → платформа → Redis-кэш или загрузка → отправка медиа → кэш file id для следующего такого же URL и того же плана.
+
+Ежедневный дамп: `DATABASE_URL=... scripts/backup-postgres.sh`. Если PostgreSQL ненадолго недоступен, бот отвечает общей ошибкой, настоящую ошибку пишет в Sentry и не теряет уже отправленный файл.
 
 ## Локализация
 

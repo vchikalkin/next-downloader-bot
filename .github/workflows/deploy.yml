@@ -55,6 +55,8 @@ jobs:
           echo "REDIS_PASSWORD=fake" >> .env
           echo "REDIS_HOST=redis" >> .env
           echo "DONATE_LINK=https://example.com" >> .env
+          echo "DATABASE_URL=postgres://fake" >> .env
+          echo "ADMIN_TELEGRAM_ID=1" >> .env
 
       - name: Set image tag
         id: vars
@@ -101,6 +103,16 @@ jobs:
             exit 1
           fi
 
+      - name: Require database secrets
+        env:
+          ADMIN_TELEGRAM_ID: ${{ secrets.ADMIN_TELEGRAM_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$ADMIN_TELEGRAM_ID" ]; then
+            echo "DATABASE_URL or ADMIN_TELEGRAM_ID secret is missing"
+            exit 1
+          fi
+
       - name: Create real .env file for production
         run: |
           echo "BOT_TOKEN=${{ secrets.BOT_TOKEN }}" > .env
@@ -114,6 +126,10 @@ jobs:
           echo "BOT_IMAGE_TAG=${{ needs.build-and-push.outputs.tag }}" >> .env
           echo "DOCKERHUB_USERNAME=${{ secrets.DOCKERHUB_USERNAME }}" >> .env
           echo "SAVEAPI_ORG_API_KEY=${{ secrets.SAVEAPI_ORG_API_KEY }}" >> .env
+          echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> .env
+          echo "ADMIN_TELEGRAM_ID=${{ secrets.ADMIN_TELEGRAM_ID }}" >> .env
+          echo "TELEGRAM_LOCAL=1" >> .env
+          echo "MEDIA_DIR=/media" >> .env
 
       - name: Copy .env to VPS via SCP
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0

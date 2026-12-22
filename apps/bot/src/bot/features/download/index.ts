@@ -22,6 +22,7 @@ privateFeature.on(
     }
 
     await downloadLink(context, link, {
+      plusUserId: context.from.id,
       replyToMessageId: message.message_id,
       showStatus: true,
       withCaption: true,

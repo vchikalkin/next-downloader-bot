@@ -1,6 +1,8 @@
 import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
+import { ERR_STREAM } from '@/constants/i18n';
+import { PLUS_YOUTUBE_MAX_HEIGHT } from '@/constants/limits';
+import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, downloadToTempFile, isRecord } from '../extract';
 import { saveApiJson, saveApiKey, youtubeSaveApiAttempts } from '../saveapi';
 import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
@@ -59,8 +61,28 @@ function pickBestQuality(
 /** Prefer 480p; drop lower if needed. Use 720p+ only when nothing at or below 480p exists. */
 export function pickYoutubeQuality(
   formats: YoutubeFormatSize[],
-  maxBytes = MAX_DOWNLOAD_BYTES,
+  maxBytes = currentLimits().maxBytes,
+  plus = currentLimits().plan === 'plus',
 ): string {
+  if (plus) {
+    if (formats.length === 0) {
+      return '1080p';
+    }
+
+    const best = pickBestQuality(
+      formats,
+      maxBytes,
+      (height) => height <= PLUS_YOUTUBE_MAX_HEIGHT,
+      true,
+    );
+
+    if (best) {
+      return best;
+    }
+
+    throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+  }
+
   if (formats.length === 0) {
     return '480p';
   }
@@ -122,6 +144,16 @@ function parseFormats(value: unknown): YoutubeFormatSize[] {
   return formats;
 }
 
+function isLiveInfo(info: Record<string, unknown>): boolean {
+  if (info.is_live === true || info.live === true) {
+    return true;
+  }
+
+  const status = asString(info.live_status)?.toLowerCase();
+
+  return ['is_live', 'is_upcoming', 'post_live'].includes(status ?? '');
+}
+
 function knownDurationSeconds(...values: unknown[]): number | null {
   for (const value of values) {
     const duration = asNumber(value);
@@ -136,6 +168,11 @@ function knownDurationSeconds(...values: unknown[]): number | null {
 
 export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
   const info = await saveApiJson('/youtube/info', { url }, youtubeSaveApiAttempts);
+
+  if (isLiveInfo(info)) {
+    throw new Error(ERR_STREAM);
+  }
+
   const infoDuration = knownDurationSeconds(info.duration_seconds);
 
   if (infoDuration !== null) {

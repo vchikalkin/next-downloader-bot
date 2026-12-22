@@ -7,6 +7,10 @@ import { pinterestSaveApiAttempts } from './saveapi';
 assert.equal(pinterestSaveApiAttempts, 1);
 assert.equal(shouldFallbackPinterestToSaveApi(new Error(ERR_INVALID_PINTEREST_RESPONSE), true), true);
 assert.equal(shouldFallbackPinterestToSaveApi(new Error(ERR_VIDEO_DURATION_EXCEEDED), true), false);
+assert.equal(
+  shouldFallbackPinterestToSaveApi(new Error('download failed: exceeds 50 bytes'), true),
+  false,
+);
 assert.equal(shouldFallbackPinterestToSaveApi(new Error(ERR_INVALID_PINTEREST_RESPONSE), false), false);
 
 const image = parseInstagramSaveApiMedia({

@@ -4,6 +4,8 @@ import {
   ERR_INVALID_DOWNLOAD_URLS,
   ERR_INVALID_URL,
 } from '@/constants/i18n';
+import { planFor } from '@/plus/access';
+import { runWithPlan } from '@/plus/plan-context';
 import type { Context } from '../../context';
 import {
   createMessageDeleter,
@@ -23,6 +25,7 @@ import {
 
 export interface DownloadLinkOptions {
   attributionCaption?: AttributionCaption;
+  plusUserId?: number;
   /** After successful media send, delete these (link / mention). Implies no reply on media. */
   replaceMessageIds?: number[];
   replyToMessageId?: number;
@@ -68,6 +71,30 @@ export async function downloadLink(
   const chatType = context.chat?.type ?? 'unknown';
 
   sentry.setTag('platform', platform);
+
+  let plan: 'free' | 'plus';
+
+  try {
+    plan = await planFor(opts.plusUserId ?? context.from?.id);
+  } catch (error) {
+    await replyDownloadError(context, error, errorReplyTo);
+
+    return;
+  }
+
+  return runWithPlan(plan, () => { return downloadWithPlan(context, link, opts, platform, chatType, mediaReplyTo, errorReplyTo) });
+}
+
+async function downloadWithPlan(
+  context: Context,
+  link: DownloadableLink,
+  opts: DownloadLinkOptions,
+  platform: Platform,
+  chatType: string,
+  mediaReplyTo: number | undefined,
+  errorReplyTo: number | undefined,
+) {
+  const { url } = link;
 
   if (
     await replyFromCache(context, url, {

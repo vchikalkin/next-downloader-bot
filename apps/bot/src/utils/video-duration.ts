@@ -1,14 +1,14 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { MAX_VIDEO_DURATION_SECONDS } from '@/constants/limits';
+import { currentLimits } from '@/plus/plan-context';
 
 const execFileAsync = promisify(execFile);
 const FFPROBE_TIMEOUT_MS = 15_000;
 
 /** Fail-closed: unknown duration must not download. */
 export function assertMaxVideoDuration(durationSeconds: number | null): void {
-  if (durationSeconds === null || durationSeconds > MAX_VIDEO_DURATION_SECONDS) {
+  if (durationSeconds === null || durationSeconds > currentLimits().maxDurationSeconds) {
     throw new Error(ERR_VIDEO_DURATION_EXCEEDED);
   }
 }

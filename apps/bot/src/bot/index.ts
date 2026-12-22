@@ -63,7 +63,12 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
   protectedBot.use(middlewares.updateLogger);
   protectedBot.use(autoChatAction(bot.api));
 
+  protectedBot.use(features.payments);
   protectedBot.use(features.welcome);
+  protectedBot.use(features.plus);
+  protectedBot.use(features.donate);
+  protectedBot.use(features.legal);
+  protectedBot.use(features.admin);
   protectedBot.use(features.download);
   protectedBot.use(features.unhandled);
 
