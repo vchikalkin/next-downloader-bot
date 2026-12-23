@@ -1,5 +1,5 @@
 import type { Api } from 'grammy';
-import { applyPaidPlus, getUser } from './access';
+import { applyPaidPlus, getUserFromDb } from './access';
 import { parsePayload } from './catalog';
 import { query } from './db';
 
@@ -58,7 +58,7 @@ export async function deliverPaidPlus(input: DeliverPaidPlusInput): Promise<Date
     throw new Error('not a plus payment');
   }
 
-  const user = await getUser(input.telegramId);
+  const user = await getUserFromDb(input.telegramId);
 
   if (parsed.months !== 1 && user?.monthlyChargeId) {
     await input.api.editUserStarSubscription(input.telegramId, user.monthlyChargeId, true);

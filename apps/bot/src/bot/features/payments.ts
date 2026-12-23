@@ -1,7 +1,7 @@
 import { Composer } from 'grammy';
 import * as sentry from '@sentry/node';
 import { DONATE_THANKS, PAY_FAILED_REFUND, PLUS_ACTIVATED } from '@/constants/i18n';
-import { getUser } from '@/plus/access';
+import { getUserFromDb } from '@/plus/access';
 import { expectedAmount, parsePayload } from '@/plus/catalog';
 import { formatPlusDate } from '@/plus/dates';
 import { sentryError } from '@/plus/db';
@@ -63,7 +63,7 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
 
     if (recorded === 'duplicate') {
       const status = await getPaymentStatus(payment.telegram_payment_charge_id);
-      const user = await getUser(telegramId);
+      const user = await getUserFromDb(telegramId);
 
       if (status === 'refunded') {
         await ctx.reply(ctx.t(PAY_FAILED_REFUND));

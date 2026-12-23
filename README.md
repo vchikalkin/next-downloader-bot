@@ -79,7 +79,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) Telegram bot framework
-- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits and media cache
+- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits, media cache, and the Plus user row
 - PostgreSQL for users, Plus, trial, payments, and admin grants
 - [Zod](https://zod.dev/) for env validation
 - [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram and Pinterest use the same key only after the current download path fails

@@ -79,7 +79,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) — фреймворк Telegram-бота
-- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit и кэш медиа
+- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit, кэш медиа и строка Plus пользователя
 - PostgreSQL — пользователи, Plus, пробный период, платежи и админские выдачи
 - [Zod](https://zod.dev/) — валидация env
 - [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram и Pinterest берут тот же ключ только после сбоя текущего скачивания

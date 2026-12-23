@@ -1,6 +1,18 @@
+import * as sentry from '@sentry/node';
 import { ADMIN_GRANT_DAYS, type PlanName, TRIAL_DAYS } from '@/constants/limits';
+import { logger } from '@/utils/logger';
+import { redis } from '@/utils/redis';
 import { addUtcDays, laterDate, stackedUntil } from './dates';
 import { query } from './db';
+import {
+  decodeUserCache,
+  encodeUserCache,
+  isPlusActive,
+  readCacheRaw,
+  TTL_USER_SECONDS,
+  userCacheKey,
+  withUserCacheTimeout,
+} from './user-cache';
 
 export interface UserPlus {
   monthlyChargeId: string | null;
@@ -19,18 +31,126 @@ interface UserRow {
   trial_used_at: Date | null;
 }
 
-function toUser(row: UserRow): UserPlus {
-  const plusUntil = row.plus_until ? new Date(row.plus_until) : null;
-  const isActive = plusUntil !== null && plusUntil.getTime() > Date.now();
+interface UserFields {
+  monthlyChargeId: string | null;
+  plusKind: string | null;
+  plusUntil: Date | null;
+  telegramId: number;
+  trialUsed: boolean;
+}
 
-  return {
+function toUser(row: UserRow): UserPlus {
+  return userFromFields({
     monthlyChargeId: row.monthly_charge_id,
-    plan: isActive ? 'plus' : 'free',
-    plusKind: isActive ? row.plus_kind : null,
-    plusUntil,
+    plusKind: row.plus_kind,
+    plusUntil: row.plus_until ? new Date(row.plus_until) : null,
     telegramId: Number(row.telegram_id),
     trialUsed: row.trial_used_at !== null,
+  });
+}
+
+function userFromFields(fields: UserFields): UserPlus {
+  const isActive = isPlusActive(fields.plusUntil);
+
+  return {
+    monthlyChargeId: fields.monthlyChargeId,
+    plan: isActive ? 'plus' : 'free',
+    plusKind: isActive ? fields.plusKind : null,
+    plusUntil: fields.plusUntil,
+    telegramId: fields.telegramId,
+    trialUsed: fields.trialUsed,
   };
+}
+
+function canUseUserCache(): boolean {
+  return redis.status === 'ready';
+}
+
+async function readUserRow(telegramId: number): Promise<UserPlus | null> {
+  const result = await query<UserRow>(
+    `
+      SELECT telegram_id, plus_until, plus_kind, monthly_charge_id, trial_used_at
+      FROM users
+      WHERE telegram_id = $1
+    `,
+    [telegramId],
+  );
+  const row = result.rows[0];
+
+  return row ? toUser(row) : null;
+}
+
+async function readUserCache(telegramId: number): Promise<UserPlus | null | undefined> {
+  if (!canUseUserCache()) {
+    return undefined;
+  }
+
+  const raw = await withUserCacheTimeout(
+    readCacheRaw(() => redis.get(userCacheKey(telegramId))),
+    undefined,
+  );
+
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+
+  const cached = decodeUserCache(raw);
+
+  if (cached === undefined) {
+    return undefined;
+  }
+
+  if (cached === null) {
+    return null;
+  }
+
+  return userFromFields({
+    monthlyChargeId: cached.monthlyChargeId,
+    plusKind: cached.plusKind,
+    plusUntil: cached.plusUntil ? new Date(cached.plusUntil) : null,
+    telegramId,
+    trialUsed: cached.trialUsed,
+  });
+}
+
+async function writeUserCache(telegramId: number, user: UserPlus | null): Promise<void> {
+  if (!canUseUserCache()) {
+    return;
+  }
+
+  try {
+    const wrote = await withUserCacheTimeout(
+      redis.set(userCacheKey(telegramId), encodeUserCache(user), 'EX', TTL_USER_SECONDS),
+      null,
+    );
+
+    if (wrote !== 'OK') {
+      throw new Error('user cache set timed out');
+    }
+  } catch (error) {
+    logger.error(error);
+    sentry.captureException(error);
+  }
+}
+
+async function dropUserCache(telegramId: number): Promise<void> {
+  if (!canUseUserCache()) {
+    return;
+  }
+
+  try {
+    const isDropped = await withUserCacheTimeout(
+      redis.del(userCacheKey(telegramId)).then(() => true),
+      false,
+    );
+
+    if (!isDropped) {
+      throw new Error('user cache delete timed out');
+    }
+  } catch (error) {
+    logger.error(error);
+    sentry.captureException(error);
+  }
 }
 
 export async function upsertUser(telegramId: number, username?: string): Promise<UserPlus> {
@@ -51,21 +171,29 @@ export async function upsertUser(telegramId: number, username?: string): Promise
     throw new Error('user upsert failed');
   }
 
+  await dropUserCache(telegramId);
+
   return toUser(row);
 }
 
-export async function getUser(telegramId: number): Promise<UserPlus | null> {
-  const result = await query<UserRow>(
-    `
-      SELECT telegram_id, plus_until, plus_kind, monthly_charge_id, trial_used_at
-      FROM users
-      WHERE telegram_id = $1
-    `,
-    [telegramId],
-  );
-  const row = result.rows[0];
+/** Postgres row. Payments must not use a cached Plus flag or monthly charge id. */
+export async function getUserFromDb(telegramId: number): Promise<UserPlus | null> {
+  return readUserRow(telegramId);
+}
 
-  return row ? toUser(row) : null;
+export async function getUser(telegramId: number): Promise<UserPlus | null> {
+  const cached = await readUserCache(telegramId);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const user = await readUserRow(telegramId);
+
+  // shortcut: a concurrent fill can rewrite a stale row after DEL; TTL 5 min clears it.
+  await writeUserCache(telegramId, user);
+
+  return user;
 }
 
 export async function planFor(telegramId: number | undefined): Promise<PlanName> {
@@ -101,6 +229,8 @@ export async function startTrial(telegramId: number): Promise<UserPlus> {
     throw new Error('trial unavailable');
   }
 
+  await dropUserCache(telegramId);
+
   return toUser(row);
 }
 
@@ -128,6 +258,8 @@ export async function grantPlusUntil(
   if (!row) {
     throw new Error('plus grant failed');
   }
+
+  await dropUserCache(telegramId);
 
   return toUser(row);
 }
