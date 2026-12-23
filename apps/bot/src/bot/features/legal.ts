@@ -4,13 +4,14 @@ import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
 
 const composer = new Composer<Context>();
+const feature = composer.chatType('private');
 
-composer.command('terms', logHandle('command-terms'), (ctx) =>
+feature.command('terms', logHandle('command-terms'), (ctx) =>
   ctx.reply(ctx.t(TERMS_TEXT), { parse_mode: 'HTML' }),
 );
-composer.command('paysupport', logHandle('command-paysupport'), (ctx) =>
+feature.command('paysupport', logHandle('command-paysupport'), (ctx) =>
   ctx.reply(ctx.t(PAYSUPPORT_TEXT)),
 );
-composer.command('support', logHandle('command-support'), (ctx) => ctx.reply(ctx.t(SUPPORT_TEXT)));
+feature.command('support', logHandle('command-support'), (ctx) => ctx.reply(ctx.t(SUPPORT_TEXT)));
 
 export { composer as legal };
