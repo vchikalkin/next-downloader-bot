@@ -1,12 +1,8 @@
 import * as sentry from '@sentry/node';
-import {
-  ERR_FILE_TOO_BIG,
-  ERR_GENERIC,
-  ERR_VIDEO_DURATION_EXCEEDED,
-  PLUS_BUTTON,
-} from '@/constants/i18n';
+import { ERR_FILE_TOO_BIG, ERR_GENERIC, PLUS_BUTTON } from '@/constants/i18n';
 import { sentryError } from '@/plus/db';
 import { currentLimits } from '@/plus/plan-context';
+import { plusUnlocksDuration } from '@/utils/video-duration';
 import type { Context } from '../../context';
 import { isExpectedTelegramChatError } from '../../helpers/telegram-errors';
 
@@ -90,7 +86,7 @@ export async function replyDownloadError(
   const key = errorKey(error);
   const text = context.t(key);
   const shouldShowPlus =
-    key === ERR_VIDEO_DURATION_EXCEEDED &&
+    plusUnlocksDuration(error) &&
     currentLimits().plan === 'free' &&
     Boolean(context.me.username);
   const options = {

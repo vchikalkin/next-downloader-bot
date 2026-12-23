@@ -1,16 +1,43 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { PLUS_MAX_VIDEO_DURATION_SECONDS } from '@/constants/limits';
 import { currentLimits } from '@/plus/plan-context';
 
 const execFileAsync = promisify(execFile);
 const FFPROBE_TIMEOUT_MS = 15_000;
 
+interface VideoDurationError extends Error {
+  durationSeconds: number | null;
+}
+
+function videoDurationError(durationSeconds: number | null): VideoDurationError {
+  return Object.assign(new Error(ERR_VIDEO_DURATION_EXCEEDED), { durationSeconds });
+}
+
+function durationSecondsOf(error: unknown): number | null {
+  if (
+    !(error instanceof Error) ||
+    error.message !== ERR_VIDEO_DURATION_EXCEEDED ||
+    !('durationSeconds' in error)
+  ) {
+    return null;
+  }
+
+  return typeof error.durationSeconds === 'number' ? error.durationSeconds : null;
+}
+
 /** Fail-closed: unknown duration must not download. */
 export function assertMaxVideoDuration(durationSeconds: number | null): void {
   if (durationSeconds === null || durationSeconds > currentLimits().maxDurationSeconds) {
-    throw new Error(ERR_VIDEO_DURATION_EXCEEDED);
+    throw videoDurationError(durationSeconds);
   }
+}
+
+export function plusUnlocksDuration(error: unknown): boolean {
+  const durationSeconds = durationSecondsOf(error);
+
+  return durationSeconds !== null && durationSeconds <= PLUS_MAX_VIDEO_DURATION_SECONDS;
 }
 
 export async function probeDurationSeconds(filePath: string): Promise<number | null> {
