@@ -30,6 +30,12 @@ paysupport =
 support =
     .description = Support
 
+grant =
+    .description = Grant Plus
+
+stats =
+    .description = Stats
+
 
 err-invalid-url = ❌ That link doesn't look right. Send a TikTok, Instagram, YouTube, or Pinterest link.
 err-invalid-download-urls = 🔍 Couldn't find a file to download. The post may be deleted or unavailable.

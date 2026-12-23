@@ -30,6 +30,12 @@ paysupport =
 support =
     .description = Поддержка
 
+grant =
+    .description = Выдать Plus
+
+stats =
+    .description = Статистика
+
 
 err-invalid-url = ❌ Неверная ссылка. Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 err-invalid-download-urls = 🔍 Не удалось найти файл. Запись удалена или недоступна

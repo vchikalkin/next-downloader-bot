@@ -7,6 +7,8 @@ export const DONATE = 'donate';
 export const TERMS = 'terms';
 export const PAYSUPPORT = 'paysupport';
 export const SUPPORT = 'support';
+export const GRANT = 'grant';
+export const STATS = 'stats';
 
 export function commandDescriptionKey(name: string) {
   return `${name}.description`;

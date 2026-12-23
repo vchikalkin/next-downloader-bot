@@ -49,7 +49,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 
 Меню лички: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-Админ, не в меню: `/grant` с Telegram ID или ответом на пересланное сообщение, `/stats`.
+В меню админа ещё есть `/grant` и `/stats`. `/grant` принимает Telegram ID или ответ на пересланное сообщение.
 
 ## Попробовать
 

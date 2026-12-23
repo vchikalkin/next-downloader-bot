@@ -49,7 +49,7 @@ Free downloads stay at 3 minutes, current quality, and 50 MB. Streams are not do
 
 Private chat menu: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-Admin (not in the menu): `/grant` with a Telegram ID or a reply to a forwarded message, `/stats`.
+Admin private chat menu also lists `/grant` and `/stats`. `/grant` takes a Telegram ID or a reply to a forwarded message.
 
 ## Try it
 

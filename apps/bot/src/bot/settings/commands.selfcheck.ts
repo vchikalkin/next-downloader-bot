@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { GrammyError } from 'grammy';
+
+process.env.ADMIN_TELEGRAM_ID = '42';
+process.env.BOT_TOKEN = 'selfcheck';
+process.env.DATABASE_URL = 'postgres://selfcheck';
+process.env.DONATE_LINK = 'https://example.com';
+process.env.REDIS_PASSWORD = 'selfcheck';
+process.env.TELEGRAM_API_ROOT = 'http://localhost:8081';
+
+const { adminMenuCommands, isMissingChatError, privateCommandGroup } = await import('./commands');
+
+function grammyError(description: string) {
+  return new GrammyError(
+    `Call to 'setMyCommands' failed! (400: ${description})`,
+    { description, error_code: 400, ok: false },
+    'setMyCommands',
+    {},
+  );
+}
+
+const publicNames = ['start', 'plus', 'donate', 'terms', 'paysupport', 'support'];
+const privateArgs = privateCommandGroup().toArgs();
+
+assert.equal(
+  privateArgs.scopes.every((entry) =>
+    entry.commands.every((command) => publicNames.includes(command.command)),
+  ),
+  true,
+);
+assert.equal(
+  privateArgs.scopes.some((entry) => entry.scope?.type === 'all_private_chats'),
+  true,
+);
+assert.deepEqual(
+  adminMenuCommands().map((command) => command.command),
+  [...publicNames, 'grant', 'stats'],
+);
+assert.equal(adminMenuCommands('ru').find((command) => command.command === 'grant')?.description, 'Выдать Plus');
+assert.equal(adminMenuCommands('ru').find((command) => command.command === 'stats')?.description, 'Статистика');
+assert.equal(isMissingChatError(grammyError('Bad Request: chat not found')), true);
+assert.equal(isMissingChatError(grammyError('Bad Request: wrong file identifier')), false);
+assert.equal(isMissingChatError(new Error('network down')), false);

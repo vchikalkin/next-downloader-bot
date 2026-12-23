@@ -12,7 +12,7 @@ import { errorHandler } from './handlers/errors';
 import { downloadRequestKey } from './helpers/rate-limit';
 import { i18n } from './i18n';
 import * as middlewares from './middlewares';
-import { setCommands } from './settings/commands';
+import { ensureAdminMenu, setCommands } from './settings/commands';
 import { setInfo } from './settings/info';
 
 interface CreateBotOptions {
@@ -30,6 +30,24 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
   bot.use(middlewares.sentry);
   bot.use(i18n);
 
+  bot.use(async (context, next) => {
+    context.logger = logger.child({
+      update_id: context.update.update_id,
+    });
+    await next();
+  });
+
+  bot.use(async (context, next) => {
+    try {
+      await ensureAdminMenu(context);
+    } catch (error: unknown) {
+      sentry.captureException(error);
+      context.logger.error(error);
+    }
+
+    await next();
+  });
+
   bot.use(
     limit({
       keyGenerator: downloadRequestKey,
@@ -41,13 +59,6 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
       timeFrame: env.RATE_LIMIT_TIME,
     }),
   );
-
-  bot.use(async (context, next) => {
-    context.logger = logger.child({
-      update_id: context.update.update_id,
-    });
-    await next();
-  });
 
   setInfo(bot).catch((error: unknown) => {
     sentry.captureException(error);
