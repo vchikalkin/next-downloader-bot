@@ -31,7 +31,7 @@ support =
     .description = Поддержка
 
 
-err-invalid-url = ❌ Неверная ссылка. Отправьте ссылку TikTok, Instagram, YouTube или Pinterest (например: https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/)
+err-invalid-url = ❌ Неверная ссылка. Отправьте ссылку TikTok, Instagram, YouTube или Pinterest, например https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
 err-invalid-download-urls = 🔍 Ссылки для скачивания не найдены. Видео удалено или недоступно
 err-generic = ⚠️ Что-то пошло не так. Попробуйте через несколько секунд
 err-limit-exceeded = 🚫 Слишком много запросов. Подождите
@@ -48,11 +48,11 @@ err-stream = 🚫 Стримы не скачиваются
 err-large-file-busy = ⏳ Сейчас качается большой файл, подождите
 
 
-msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest. Скачаю видео или изображение без водяного знака, с описанием (например: https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/)
+msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest. Скачаю видео или изображение без водяного знака, с описанием, например https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Лучшее качество и длинные видео
+plus-lead = Выше качество и длиннее видео
 plus-line-month = ★ Месяц 150 (продление каждые 30 дней)
 plus-line-3 = ★ 3 месяца 400
 plus-line-6 = ★ 6 месяцев 700
@@ -75,7 +75,7 @@ terms-text =
 
     🎬 До 1080p и 20 минут
     📦 Файл до 500 МБ
-    🚫 Стримы не качаются
+    🚫 Стримы не скачиваются
 
     👤 Подписка личная
     ⭐ Оплата звёздами
@@ -89,9 +89,9 @@ terms-text =
 
     Plus не появился: /paysupport
     По вопросам оплаты @vchikalkin
-    Поддержка Telegram по ним не помогает
+    Поддержка Telegram по оплате не помогает
 paysupport-text =
-    По вопросам оплаты свяжитесь с поддержкой: @vchikalkin
+    По вопросам оплаты напишите @vchikalkin
     Поддержка Telegram по покупкам в боте не помогает
 support-text = Поддержка: @vchikalkin
 donate-text = ❤️ Если бот вам пригодился, буду рад поддержке

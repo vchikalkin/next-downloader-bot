@@ -7,7 +7,7 @@ description =
     Donate: https://t.me/next_downloader_bot?start=donate
 
 short-description =
-    🎬 Downloads video, photos without a watermark.
+    🎬 I download videos and photos without a watermark.
     Support: @vchikalkin
     Donate: /donate
 
@@ -31,7 +31,7 @@ support =
     .description = Support
 
 
-err-invalid-url = ❌ Invalid URL. Send a TikTok, Instagram, YouTube, or Pinterest link (e.g. https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/, https://pin.it/)
+err-invalid-url = ❌ Invalid URL. Send a TikTok, Instagram, YouTube, or Pinterest link, for example https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
 err-invalid-download-urls = 🔍 No download links found. The video may be deleted or unavailable
 err-generic = ⚠️ Something went wrong. Try again in a few seconds
 err-limit-exceeded = 🚫 Too many requests. Wait a moment
@@ -47,11 +47,11 @@ err-file-too-big = 🚫 File is too large
 err-stream = 🚫 Streams are not downloaded
 err-large-file-busy = ⏳ A large file is downloading, wait
 
-msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or image without a watermark, with the description (e.g. https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/, https://pin.it/)
+msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or image without a watermark, with the description, for example https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Best quality and longer videos
+plus-lead = Higher quality and longer videos
 plus-line-month = ★ Month 150 (renews every 30 days)
 plus-line-3 = ★ 3 months 400
 plus-line-6 = ★ 6 months 700
@@ -88,12 +88,12 @@ terms-text =
 
     Plus did not appear: /paysupport
     Payment questions: @vchikalkin
-    Telegram support does not help with them
+    Telegram support does not help with payment questions
 paysupport-text =
-    For payment questions contact support: @vchikalkin
+    For payment questions write to @vchikalkin
     Telegram support does not help with purchases in this bot
 support-text = Support: @vchikalkin
-donate-text = ❤️ If the bot helped you, support is welcome
+donate-text = ❤️ If the bot helped you, I'd be glad of the support
 donate-thanks = ❤️ Thank you for the support
 donate-invoice-title = Support the bot
 donate-invoice-text = You send { $amount } Stars
