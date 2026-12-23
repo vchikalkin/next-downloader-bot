@@ -51,7 +51,6 @@ err-invalid-pinterest-response = 🔍 Не удалось получить эт�
 err-video-duration-exceeded = 🚫 Видео слишком длинное
 err-file-too-big = 🚫 Файл слишком большой
 err-stream = 🚫 Прямые эфиры не скачиваю
-err-large-file-busy = ⏳ Сейчас скачивается большой файл. Подождите
 
 msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest. Скачаю видео или фото без водяного знака и пришлю текст поста
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest

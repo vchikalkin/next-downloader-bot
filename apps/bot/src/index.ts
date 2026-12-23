@@ -35,8 +35,9 @@ async function main() {
     logger.error(error.error);
   });
 
-  // Default runner concurrency is 500. Each download can hold a 50 MB file plus yt-dlp.
-  const runner = run(bot, { sink: { concurrency: 8 } });
+  // Default runner concurrency is 500. Download work stays capped at 8 in withDownloadSlot.
+  // Extra runner slots let Plus waiters and commands proceed while those 8 downloads run.
+  const runner = run(bot, { sink: { concurrency: 32 } });
 
   async function gracefulShutdown(signal: string) {
     logger.info(`Received ${signal}, starting graceful shutdown...`);

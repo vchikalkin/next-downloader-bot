@@ -122,18 +122,42 @@ export async function replyDownloadError(
   }
 }
 
-export async function withActionIndicator<T>(context: Context, fn: () => Promise<T>): Promise<T> {
-  const typingInterval = setInterval(() => {
-    if (!context.chatId) {
-      return;
-    }
+export type DownloadChatAction = 'typing' | 'upload_photo' | 'upload_video';
 
-    context.api.sendChatAction(context.chatId, 'upload_document').catch(() => undefined);
-  }, 3_000);
+export interface ActionIndicator {
+  setAction: (action: DownloadChatAction) => void;
+}
+
+function sendChatAction(context: Context, action: DownloadChatAction): void {
+  if (!context.chatId) {
+    return;
+  }
+
+  context.api.sendChatAction(context.chatId, action).catch(() => undefined);
+}
+
+export async function withActionIndicator<T>(
+  context: Context,
+  fn: (indicator: ActionIndicator) => Promise<T>,
+): Promise<T> {
+  let action: DownloadChatAction = 'typing';
+  const send = () => {
+    sendChatAction(context, action);
+  };
+
+  send();
+
+  // Telegram clears a chat action after 5 seconds, so repeat before it expires.
+  const actionInterval = setInterval(send, 4_000);
 
   try {
-    return await fn();
+    return await fn({
+      setAction(next) {
+        action = next;
+        send();
+      },
+    });
   } finally {
-    clearInterval(typingInterval);
+    clearInterval(actionInterval);
   }
 }

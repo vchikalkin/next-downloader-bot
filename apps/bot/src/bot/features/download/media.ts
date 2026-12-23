@@ -15,7 +15,7 @@ import { redis } from '@/utils/redis';
 import { removeHashtags } from '@/utils/text';
 import type { Context } from '../../context';
 import { mediaCacheKeys } from './cache-keys';
-import { replyParams } from './chat';
+import { type DownloadChatAction, replyParams } from './chat';
 import { parseCachedPhotoIds } from './photo-cache';
 import type { DownloadResult } from './platform';
 
@@ -27,6 +27,7 @@ export interface AttributionCaption {
 export interface SendMediaOptions {
   attributionCaption?: AttributionCaption;
   replyToMessageId?: number;
+  setAction?: (action: DownloadChatAction) => void;
 }
 
 export { mediaCacheKeys } from './cache-keys';
@@ -91,6 +92,7 @@ export async function replyFromCache(
 
   if (cachedVideoId) {
     try {
+      opts.setAction?.('upload_video');
       const cachedMessage = await context.replyWithVideo(cachedVideoId, {
         ...opts.attributionCaption,
         reply_parameters: replyParams(opts.replyToMessageId),
@@ -105,6 +107,7 @@ export async function replyFromCache(
       }
 
       await redis.del(keys.video, keys.caption);
+      opts.setAction?.('typing');
 
       return false;
     }
@@ -128,6 +131,7 @@ export async function replyFromCache(
     }
 
     await redis.del(keys.photos, keys.caption);
+    opts.setAction?.('typing');
 
     return false;
   }
@@ -144,12 +148,14 @@ export async function sendMedia(
     const afterImages = await sendImages(context, url, result.imagesUrls ?? [], {
       attributionCaption: imageCaption,
       replyToMessageId: opts.replyToMessageId,
+      setAction: opts.setAction,
     });
 
     return await sendVideoAndCache(context, {
       attributionCaption: opts.attributionCaption,
       existingContentMessageId: afterImages,
       replyToMessageId: opts.replyToMessageId,
+      setAction: opts.setAction,
       url,
       videoFilePath: result.videoFilePath,
     });
@@ -241,6 +247,7 @@ async function sendPhotoGroup(
 }
 
 async function sendCachedPhotos(context: Context, photoIds: string[], opts: SendMediaOptions) {
+  opts.setAction?.('upload_photo');
   let contentMessageId: number | undefined;
 
   for (const [chunkIndex, chunk] of cluster(photoIds, 10).entries()) {
@@ -262,6 +269,7 @@ async function sendImages(
     return undefined;
   }
 
+  opts.setAction?.('upload_photo');
   let contentMessageId: number | undefined;
   const photoIds: string[] = [];
 
@@ -301,6 +309,7 @@ async function sendVideoAndCache(context: Context, opts: SendVideoOptions) {
     return existingContentMessageId;
   }
 
+  opts.setAction?.('upload_video');
   const { size } = await stat(videoFilePath);
   const videoInput =
     size > MAX_DOWNLOAD_BYTES && env.TELEGRAM_LOCAL

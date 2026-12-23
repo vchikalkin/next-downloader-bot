@@ -1,26 +1,52 @@
-import { ERR_LARGE_FILE_BUSY } from '@/constants/i18n';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
 import { currentLimits } from './plan-context';
 
 // shortcut: one Plus video download at a time, including files under 50 MB. Split when the VPS can take two large jobs.
-const largeSlot = { isBusy: false };
+const largeSlot = {
+  busy: false,
+  waiters: [] as (() => void)[],
+};
+const holdingLargeSlot = new AsyncLocalStorage<boolean>();
+
+function acquireLargeSlot(): Promise<void> {
+  if (!largeSlot.busy) {
+    largeSlot.busy = true;
+
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    largeSlot.waiters.push(resolve);
+  });
+}
+
+function releaseLargeSlot(): void {
+  const next = largeSlot.waiters.shift();
+
+  if (next) {
+    next();
+
+    return;
+  }
+
+  largeSlot.busy = false;
+}
 
 export async function withLargeDownloadSlot<T>(fn: () => Promise<T>): Promise<T> {
   if (currentLimits().maxBytes <= MAX_DOWNLOAD_BYTES) {
     return fn();
   }
 
-  if (largeSlot.isBusy) {
-    throw new Error(ERR_LARGE_FILE_BUSY);
+  if (holdingLargeSlot.getStore()) {
+    return fn();
   }
 
-  largeSlot.isBusy = true;
+  await acquireLargeSlot();
 
   try {
-    return await fn();
+    return await holdingLargeSlot.run(true, fn);
   } finally {
-    // Node is single-threaded: acquire and release never overlap.
-    // eslint-disable-next-line require-atomic-updates -- lock release after await
-    largeSlot.isBusy = false;
+    releaseLargeSlot();
   }
 }

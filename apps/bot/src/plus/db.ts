@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
+import { retry } from '@/utils/retry';
 
 const { Pool } = pg;
 
@@ -48,27 +49,48 @@ export function sentryError(error: unknown): unknown {
   return error;
 }
 
+export function isTransientDatabaseConnectError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+
+  return /connection timeout|timeout expired|timeout exceeded when trying to connect/iu.test(message);
+}
+
 export async function query<T extends pg.QueryResultRow>(
   text: string,
   values: unknown[] = [],
 ): Promise<pg.QueryResult<T>> {
   try {
-    return await pool.query<T>(text, values);
+    return await retry(() => pool.query<T>(text, values), {
+      delayMs: 250,
+      retries: 2,
+      retryCondition: isTransientDatabaseConnectError,
+    });
   } catch (error) {
     throw databaseUnavailableError(error);
   }
 }
 
 async function migrateQuery(text: string): Promise<void> {
-  const client = await pool.connect();
-
   try {
-    await client.query(text);
+    await retry(
+      async () => {
+        const client = await pool.connect();
+
+        try {
+          await client.query(text);
+        } finally {
+          // ponytail: pg 8.23.1 on Node 26 can stall a reused connection after these IF NOT EXISTS statements.
+          client.release(true);
+        }
+      },
+      {
+        delayMs: 250,
+        retries: 2,
+        retryCondition: isTransientDatabaseConnectError,
+      },
+    );
   } catch (error) {
     throw databaseUnavailableError(error);
-  } finally {
-    // ponytail: pg 8.23.1 on Node 26 can stall a reused connection after these IF NOT EXISTS statements.
-    client.release(true);
   }
 }
 

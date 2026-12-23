@@ -51,7 +51,6 @@ err-invalid-pinterest-response = 🔍 Couldn't get this pin. It may be deleted o
 err-video-duration-exceeded = 🚫 This video is too long
 err-file-too-big = 🚫 This file is too large
 err-stream = 🚫 I can't download live streams.
-err-large-file-busy = ⏳ A large file is downloading. Please wait.
 
 msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or photo without a watermark and include the post text.
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link

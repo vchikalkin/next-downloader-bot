@@ -29,7 +29,6 @@ export const ERR_LIMIT_EXCEEDED = 'err-limit-exceeded';
 export const ERR_VIDEO_DURATION_EXCEEDED = 'err-video-duration-exceeded';
 export const ERR_FILE_TOO_BIG = 'err-file-too-big';
 export const ERR_STREAM = 'err-stream';
-export const ERR_LARGE_FILE_BUSY = 'err-large-file-busy';
 
 export const PLUS_TITLE = 'plus-title';
 export const PLUS_LEAD = 'plus-lead';
