@@ -49,7 +49,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 
 Меню лички: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-В меню админа ещё есть `/grant` и `/stats`. `/grant` принимает Telegram ID или ответ на пересланное сообщение.
+В меню админа ещё есть `/grant`, `/stats` и `/users`. `/grant` добавляет 7 дней Plus и принимает Telegram ID или ответ на пересланное сообщение. `/users` открывает список по страницам. У Plus слева `⭐`. Нажатие на пользователя открывает Plus, пробный период, платежи и выдачи. Назад возвращает на ту же страницу.
 
 ## Попробовать
 
@@ -139,7 +139,7 @@ pnpm start
 | `TELEGRAM_API_ROOT` | да | | Базовый URL API (`https://api.telegram.org` или локальный Bot API) |
 | `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `Российские карты` |
 | `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require` |
-| `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant` и `/stats` |
+| `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant`, `/stats` и `/users` |
 | `MEDIA_DIR` | нет | temp ОС | Общая папка, которую читает локальный Bot API |
 | `TELEGRAM_LOCAL` | нет | выкл | `1`, если Bot API запущен с `--local` |
 | `REDIS_PASSWORD` | да | | Пароль Redis |

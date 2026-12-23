@@ -51,8 +51,16 @@ export function sentryError(error: unknown): unknown {
 
 export function isTransientDatabaseConnectError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
+  const code =
+    error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : '';
 
-  return /connection timeout|timeout expired|timeout exceeded when trying to connect/iu.test(message);
+  return (
+    /connection timeout|timeout expired|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|connection terminated unexpectedly|server closed the connection/iu.test(
+      message,
+    ) || ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE'].includes(code)
+  );
 }
 
 export async function query<T extends pg.QueryResultRow>(

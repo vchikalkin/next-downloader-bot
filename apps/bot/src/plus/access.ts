@@ -160,8 +160,12 @@ export async function applyPaidPlus(
   return grantPlusUntil(telegramId, stackedUntil(base, months, now), `prepaid-${String(months)}`, null);
 }
 
-export async function adminGrant(adminId: number, telegramId: number): Promise<UserPlus> {
-  const user = await upsertUser(telegramId);
+export async function adminGrant(
+  adminId: number,
+  telegramId: number,
+  username?: string,
+): Promise<UserPlus> {
+  const user = await upsertUser(telegramId, username);
   const now = new Date();
   const start = user.plusUntil && user.plusUntil.getTime() > now.getTime() ? user.plusUntil : now;
   const until = addUtcDays(start, ADMIN_GRANT_DAYS);
@@ -173,6 +177,129 @@ export async function adminGrant(adminId: number, telegramId: number): Promise<U
   );
 
   return granted;
+}
+
+export interface UserListItem {
+  plusUntil: Date | null;
+  telegramId: number;
+  username: string | null;
+}
+
+export interface AdminUserDetail {
+  createdAt: Date;
+  monthlyRenew: boolean;
+  plusKind: string | null;
+  plusUntil: Date | null;
+  telegramId: number;
+  trialUsedAt: Date | null;
+  username: string | null;
+}
+
+export interface UserPayment {
+  amount: number;
+  createdAt: Date;
+  kind: string;
+  status: string;
+}
+
+export async function countUsers(): Promise<number> {
+  const result = await query<{ count: string }>('SELECT count(*) AS count FROM users');
+
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+export async function listUsers(limit: number, offset: number): Promise<UserListItem[]> {
+  const result = await query<{
+    plus_until: Date | null;
+    telegram_id: string;
+    username: string | null;
+  }>(
+    `
+      SELECT telegram_id, username, plus_until
+      FROM users
+      ORDER BY telegram_id
+      LIMIT $1 OFFSET $2
+    `,
+    [limit, offset],
+  );
+
+  return result.rows.map((row) => {
+    return {
+      plusUntil: row.plus_until ? new Date(row.plus_until) : null,
+      telegramId: Number(row.telegram_id),
+      username: row.username,
+    };
+  });
+}
+
+export async function getAdminUser(telegramId: number): Promise<AdminUserDetail | null> {
+  const result = await query<{
+    created_at: Date;
+    monthly_charge_id: string | null;
+    plus_kind: string | null;
+    plus_until: Date | null;
+    telegram_id: string;
+    trial_used_at: Date | null;
+    username: string | null;
+  }>(
+    `
+      SELECT telegram_id, username, plus_until, plus_kind, monthly_charge_id, trial_used_at, created_at
+      FROM users
+      WHERE telegram_id = $1
+    `,
+    [telegramId],
+  );
+  const row = result.rows[0];
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    createdAt: new Date(row.created_at),
+    monthlyRenew: row.monthly_charge_id !== null,
+    plusKind: row.plus_kind,
+    plusUntil: row.plus_until ? new Date(row.plus_until) : null,
+    telegramId: Number(row.telegram_id),
+    trialUsedAt: row.trial_used_at ? new Date(row.trial_used_at) : null,
+    username: row.username,
+  };
+}
+
+export async function countUserGrants(telegramId: number): Promise<number> {
+  const result = await query<{ count: string }>(
+    'SELECT count(*) AS count FROM admin_grants WHERE telegram_id = $1',
+    [telegramId],
+  );
+
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+export async function listUserPayments(telegramId: number): Promise<UserPayment[]> {
+  const result = await query<{
+    amount: number;
+    created_at: Date;
+    kind: string;
+    status: string;
+  }>(
+    `
+      SELECT amount, kind, status, created_at
+      FROM payments
+      WHERE telegram_id = $1
+      ORDER BY created_at DESC
+      LIMIT 5
+    `,
+    [telegramId],
+  );
+
+  return result.rows.map((row) => {
+    return {
+      amount: row.amount,
+      createdAt: new Date(row.created_at),
+      kind: row.kind,
+      status: row.status,
+    };
+  });
 }
 
 export async function stats(): Promise<{

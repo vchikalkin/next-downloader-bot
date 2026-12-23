@@ -20,3 +20,12 @@ assert.equal(
 );
 assert.equal(isTransientDatabaseConnectError(new Error('relation "users" does not exist')), false);
 assert.equal(isTransientDatabaseConnectError(new Error('database unavailable')), false);
+assert.equal(isTransientDatabaseConnectError(new Error('read ECONNRESET')), true);
+assert.equal(
+  isTransientDatabaseConnectError(Object.assign(new Error('read failed'), { code: 'ECONNRESET' })),
+  true,
+);
+assert.equal(
+  isTransientDatabaseConnectError(new Error('Connection terminated unexpectedly')),
+  true,
+);

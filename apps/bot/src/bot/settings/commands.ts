@@ -14,10 +14,11 @@ import {
   STATS,
   SUPPORT,
   TERMS,
+  USERS,
 } from '@/constants/i18n';
 
 const publicCommands = [START, PLUS, DONATE, TERMS, PAYSUPPORT, SUPPORT];
-const adminCommands = [...publicCommands, GRANT, STATS];
+const adminCommands = [...publicCommands, GRANT, STATS, USERS];
 
 let isAdminMenuReady = false;
 let adminMenuPublish: Promise<void> | undefined;

@@ -31,10 +31,13 @@ support =
     .description = Support
 
 grant =
-    .description = Grant Plus
+    .description = Plus for 7 days
 
 stats =
     .description = Stats
+
+users =
+    .description = Users
 
 
 err-invalid-url = ❌ That link doesn't look right. Send a TikTok, Instagram, YouTube, or Pinterest link.
@@ -123,4 +126,34 @@ admin-stats =
     Grants: { $grants }
 admin-granted = Granted Plus to { $id } until { $date }
 admin-grant-help = Send /grant with a Telegram ID: /grant 123456789. Or reply /grant to that person's message.
+admin-users-empty = No users yet
+admin-users-title = Users
+admin-users-prev = ‹
+admin-users-next = ›
+admin-users-missing = User not found
+admin-users-id = 🆔 ID: <code>{ $id }</code>
+admin-users-username = 👤 @{ $username }
+admin-users-no-username = No username
+admin-users-plus-until = ⭐ Plus until { $date }
+admin-users-plus-ended = ⭐ Plus until { $date }, expired
+admin-users-free = No Plus
+admin-users-kind = 📋 Plan: { $kind }
+admin-users-kind-trial = trial
+admin-users-kind-month = month
+admin-users-kind-prepaid = { $months } mo.
+admin-users-kind-year = year
+admin-users-kind-admin = grant
+admin-users-trial-yes = Trial: { $date }
+admin-users-trial-no = Trial unused
+admin-users-renew-yes = Auto-renew: yes
+admin-users-renew-no = Auto-renew: no
+admin-users-grants = Grants: { $count }
+admin-users-created = Since { $date }
+admin-users-payments = 💳 Payments
+admin-users-payments-empty = No payments
+admin-users-payment = { $amount } ★ · { $kind } · { $status } · { $date }
+admin-users-payment-plus = Plus
+admin-users-payment-donate = donate
+admin-users-status-paid = paid
+admin-users-status-refunded = refunded
 pay-failed-refund = Payment went through, but Plus didn't start. I refunded the Stars. If they aren't back, send /paysupport.

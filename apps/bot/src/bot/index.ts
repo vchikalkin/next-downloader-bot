@@ -1,6 +1,7 @@
 import { Bot } from 'grammy';
 import { autoChatAction } from '@grammyjs/auto-chat-action';
 import { limit } from '@grammyjs/ratelimiter';
+import { sequentialize } from '@grammyjs/runner';
 import * as sentry from '@sentry/node';
 import { env } from '@/config/env';
 import { ERR_LIMIT_EXCEEDED } from '@/constants/i18n';
@@ -28,6 +29,15 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
   });
 
   bot.use(middlewares.sentry);
+  bot.use(
+    sequentialize((ctx) => {
+      if (ctx.callbackQuery?.data?.startsWith('au:') && ctx.chat) {
+        return `admin-users:${String(ctx.chat.id)}`;
+      }
+
+      return undefined;
+    }),
+  );
   bot.use(i18n);
 
   bot.use(async (context, next) => {

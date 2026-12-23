@@ -49,7 +49,7 @@ Free downloads stay at 3 minutes, current quality, and 50 MB. Streams are not do
 
 Private chat menu: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-Admin private chat menu also lists `/grant` and `/stats`. `/grant` takes a Telegram ID or a reply to a forwarded message.
+Admin private chat menu also lists `/grant`, `/stats`, and `/users`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. Back returns to the same page.
 
 ## Try it
 
@@ -139,7 +139,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `TELEGRAM_API_ROOT` | yes | | API base URL (`https://api.telegram.org` or local Bot API) |
 | `DONATE_LINK` | yes | | CloudTips URL on the donate `RUS Cards` button |
 | `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require` |
-| `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant` and `/stats` |
+| `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant`, `/stats`, and `/users` |
 | `MEDIA_DIR` | no | OS temp | Shared folder the local Bot API can read |
 | `TELEGRAM_LOCAL` | no | off | Set to `1` when the Bot API runs with `--local` |
 | `REDIS_PASSWORD` | yes | | Redis password |

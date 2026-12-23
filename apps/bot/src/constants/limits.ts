@@ -8,7 +8,7 @@ export const FREE_DOWNLOAD_TIMEOUT_MS = 120_000;
 export const PLUS_DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
 export const PLUS_YOUTUBE_MAX_HEIGHT = 1080;
 export const TRIAL_DAYS = 3;
-export const ADMIN_GRANT_DAYS = 30;
+export const ADMIN_GRANT_DAYS = 7;
 export const MONTH_SUBSCRIPTION_SECONDS = 2_592_000;
 
 export type PlanName = 'free' | 'plus';

@@ -31,10 +31,13 @@ support =
     .description = Поддержка
 
 grant =
-    .description = Выдать Plus
+    .description = Plus на 7 дней
 
 stats =
     .description = Статистика
+
+users =
+    .description = Пользователи
 
 
 err-invalid-url = ❌ Неверная ссылка. Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
@@ -131,4 +134,34 @@ admin-stats =
     Выдачи: { $grants }
 admin-granted = Plus выдан { $id } до { $date }
 admin-grant-help = Напишите /grant и Telegram ID: /grant 123456789. Или ответьте /grant на сообщение этого человека.
+admin-users-empty = Пока нет пользователей
+admin-users-title = Пользователи
+admin-users-prev = ‹
+admin-users-next = ›
+admin-users-missing = Пользователь не найден
+admin-users-id = 🆔 ID: <code>{ $id }</code>
+admin-users-username = 👤 @{ $username }
+admin-users-no-username = Без username
+admin-users-plus-until = ⭐ Plus до { $date }
+admin-users-plus-ended = ⭐ Plus до { $date }, срок вышел
+admin-users-free = Plus нет
+admin-users-kind = 📋 Тариф: { $kind }
+admin-users-kind-trial = пробный
+admin-users-kind-month = месяц
+admin-users-kind-prepaid = { $months } мес.
+admin-users-kind-year = год
+admin-users-kind-admin = выдача
+admin-users-trial-yes = Пробный период: { $date }
+admin-users-trial-no = Пробный период не использован
+admin-users-renew-yes = Автопродление: да
+admin-users-renew-no = Автопродление: нет
+admin-users-grants = Выдачи: { $count }
+admin-users-created = Появился { $date }
+admin-users-payments = 💳 Платежи
+admin-users-payments-empty = Платежей нет
+admin-users-payment = { $amount } ★ · { $kind } · { $status } · { $date }
+admin-users-payment-plus = Plus
+admin-users-payment-donate = донат
+admin-users-status-paid = оплачен
+admin-users-status-refunded = возврат
 pay-failed-refund = Оплата прошла, но Plus не включился. Звёзды вернул. Если их нет на балансе, отправьте /paysupport
