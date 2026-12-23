@@ -5,7 +5,9 @@ import { logHandle } from '../helpers/logging';
 
 const composer = new Composer<Context>();
 
-composer.command('terms', logHandle('command-terms'), (ctx) => ctx.reply(ctx.t(TERMS_TEXT)));
+composer.command('terms', logHandle('command-terms'), (ctx) =>
+  ctx.reply(ctx.t(TERMS_TEXT), { parse_mode: 'HTML' }),
+);
 composer.command('paysupport', logHandle('command-paysupport'), (ctx) =>
   ctx.reply(ctx.t(PAYSUPPORT_TEXT)),
 );

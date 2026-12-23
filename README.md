@@ -137,7 +137,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 |----------|----------|---------|-------------|
 | `BOT_TOKEN` | yes | | Token from @BotFather |
 | `TELEGRAM_API_ROOT` | yes | | API base URL (`https://api.telegram.org` or local Bot API) |
-| `DONATE_LINK` | yes | | CloudTips URL on the donate `RU Cards` button |
+| `DONATE_LINK` | yes | | CloudTips URL on the donate `RUS Cards` button |
 | `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require` |
 | `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant` and `/stats` |
 | `MEDIA_DIR` | no | OS temp | Shared folder the local Bot API can read |

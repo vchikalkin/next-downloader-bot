@@ -59,8 +59,21 @@ export async function query<T extends pg.QueryResultRow>(
   }
 }
 
+async function migrateQuery(text: string): Promise<void> {
+  const client = await pool.connect();
+
+  try {
+    await client.query(text);
+  } catch (error) {
+    throw databaseUnavailableError(error);
+  } finally {
+    // ponytail: pg 8.23.1 on Node 26 can stall a reused connection after these IF NOT EXISTS statements.
+    client.release(true);
+  }
+}
+
 export async function migrate(): Promise<void> {
-  await query(`
+  await migrateQuery(`
     CREATE TABLE IF NOT EXISTS users (
       telegram_id BIGINT PRIMARY KEY,
       username TEXT,
@@ -72,7 +85,7 @@ export async function migrate(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
-  await query(`
+  await migrateQuery(`
     CREATE TABLE IF NOT EXISTS payments (
       telegram_payment_charge_id TEXT PRIMARY KEY,
       telegram_id BIGINT NOT NULL,
@@ -84,7 +97,7 @@ export async function migrate(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
-  await query(`
+  await migrateQuery(`
     CREATE TABLE IF NOT EXISTS admin_grants (
       id BIGSERIAL PRIMARY KEY,
       admin_id BIGINT NOT NULL,
@@ -93,8 +106,8 @@ export async function migrate(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
-  await query('CREATE INDEX IF NOT EXISTS users_plus_until_idx ON users (plus_until)');
-  await query('CREATE INDEX IF NOT EXISTS payments_created_at_idx ON payments (created_at)');
+  await migrateQuery('CREATE INDEX IF NOT EXISTS users_plus_until_idx ON users (plus_until)');
+  await migrateQuery('CREATE INDEX IF NOT EXISTS payments_created_at_idx ON payments (created_at)');
 }
 
 export async function closeDb(): Promise<void> {

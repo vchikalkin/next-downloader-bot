@@ -51,61 +51,65 @@ err-large-file-busy = ⏳ Сейчас качается большой файл,
 msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest. Скачаю видео или изображение без водяного знака, с описанием (например: https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/)
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 
-plus-text =
-    Plus
-    Лучшее качество, длинные видео
+plus-title = ⭐ <b>Plus</b>
+plus-lead = Лучшее качество и длинные видео
+plus-line-month = ★ Месяц 150 (продление каждые 30 дней)
+plus-line-3 = ★ 3 месяца 400
+plus-line-6 = ★ 6 месяцев 700
+plus-line-year = ★ Год 1100
+plus-line-trial = 🎁 Пробные 3 дня
 
-    Месяц 150 ★, продление каждые 30 дней
-    3 месяца 400 ★
-    6 месяцев 700 ★
-    Год 1100 ★
-
-    Пробные 3 дня один раз
-
-plus-active = Plus до { $date }
+plus-active = ⭐ <b>Plus</b> до { $date }
 plus-activated = ⭐ Plus активирован до { $date }
 plus-trial-started = ⭐ Plus активирован до { $date }
 plus-button = Plus
 plus-terms-confirm = Перед оплатой откройте /terms
 plus-accept = Принимаю условия
-plus-pay = Оплатить { $price } ★
+plus-back = Назад
+plus-pay = ★ Оплатить { $price }
 plus-invoice-title = Plus
-plus-invoice-month = Месяц Plus, продление каждые 30 дней
+plus-invoice-month = Месяц Plus (продление каждые 30 дней)
 plus-invoice-prepaid = Plus на { $months } мес
 terms-text =
-    Plus: до 1080p и 20 минут, файл до 500 МБ, без стримов
-    Подписка личная, оплата звёздами
-    Месяц 150 ★, продление каждые 30 дней
-    3 месяца 400 ★, 6 месяцев 700 ★, год 1100 ★
-    Пробные 3 дня один раз
-    Бесплатно: до 3 минут, текущее качество
-    Оплатили, Plus нет: /paysupport
-    Покупки разбирает @vchikalkin, поддержка Telegram по ним не помогает
+    📋 <b>Условия Plus</b>
+
+    🎬 До 1080p и 20 минут
+    📦 Файл до 500 МБ
+    🚫 Стримы не качаются
+
+    👤 Подписка личная
+    ⭐ Оплата звёздами
+
+    ★ Месяц 150 (продление каждые 30 дней)
+    ★ 3 месяца 400
+    ★ 6 месяцев 700
+    ★ Год 1100
+
+    🎁 Пробные 3 дня
+
+    Plus не появился: /paysupport
+    По вопросам оплаты @vchikalkin
+    Поддержка Telegram по ним не помогает
 paysupport-text =
     По вопросам оплаты свяжитесь с поддержкой: @vchikalkin
     Поддержка Telegram по покупкам в боте не помогает
 support-text = Поддержка: @vchikalkin
-donate-text =
-    ❤️ Если бот вам пригодился, буду рад поддержке
-
-    RU Cards: нажмите кнопку ниже
-    Звёзды: нажмите сумму
-    Если звёзд не хватит, Telegram предложит купить их
+donate-text = ❤️ Если бот вам пригодился, буду рад поддержке
 donate-thanks = ❤️ Благодарю за поддержку
 donate-invoice-title = Поддержка бота
 donate-invoice-text = Вы отправляете { $amount } звёзд
-donate-card-button = RU Cards
-period-month = Месяц 150 ★
-period-3 = 3 месяца 400 ★
-period-6 = 6 месяцев 700 ★
-period-year = Год 1100 ★
+donate-card-button = Российские карты
+period-month = ★ Месяц 150
+period-3 = ★ 3 месяца 400
+period-6 = ★ 6 месяцев 700
+period-year = ★ Год 1100
 trial-button = Пробные 3 дня
 terms-button = Условия
 admin-stats =
     Пользователи: { $users }
     Plus сейчас: { $plusNow }
     Пробный период: { $trials }
-    Платежи: { $payments } на { $stars } ★
+    Платежи: { $payments } на ★ { $stars }
     Выдачи: { $grants }
 admin-granted = Plus выдан { $id } до { $date }
 admin-grant-help = Пришлите Telegram ID или ответьте на сообщение

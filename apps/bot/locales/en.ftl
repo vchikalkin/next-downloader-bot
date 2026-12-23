@@ -50,61 +50,65 @@ err-large-file-busy = ⏳ A large file is downloading, wait
 msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or image without a watermark, with the description (e.g. https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/, https://pin.it/)
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
-plus-text =
-    Plus
-    Best quality, longer videos
+plus-title = ⭐ <b>Plus</b>
+plus-lead = Best quality and longer videos
+plus-line-month = ★ Month 150 (renews every 30 days)
+plus-line-3 = ★ 3 months 400
+plus-line-6 = ★ 6 months 700
+plus-line-year = ★ Year 1100
+plus-line-trial = 🎁 3-day trial
 
-    Month 150 ★, renews every 30 days
-    3 months 400 ★
-    6 months 700 ★
-    Year 1100 ★
-
-    3-day trial once
-
-plus-active = Plus until { $date }
+plus-active = ⭐ <b>Plus</b> until { $date }
 plus-activated = ⭐ Plus is active until { $date }
 plus-trial-started = ⭐ Plus is active until { $date }
 plus-button = Plus
 plus-terms-confirm = Read /terms before paying
 plus-accept = I accept the terms
-plus-pay = Pay { $price } ★
+plus-back = Back
+plus-pay = ★ Pay { $price }
 plus-invoice-title = Plus
-plus-invoice-month = Plus month, renews every 30 days
+plus-invoice-month = Plus month (renews every 30 days)
 plus-invoice-prepaid = Plus for { $months } months
 terms-text =
-    Plus: up to 1080p and 20 minutes, file up to 500 MB, no streams
-    Personal subscription, pay with Stars
-    Month 150 ★, renews every 30 days
-    3 months 400 ★, 6 months 700 ★, year 1100 ★
-    3-day trial once
-    Free: up to 3 minutes, current quality
-    Paid, no Plus: /paysupport
-    Purchases: @vchikalkin, Telegram support does not help with them
+    📋 <b>Plus terms</b>
+
+    🎬 Up to 1080p and 20 minutes
+    📦 File up to 500 MB
+    🚫 Streams are not downloaded
+
+    👤 Personal subscription
+    ⭐ Pay with Telegram Stars
+
+    ★ Month 150 (renews every 30 days)
+    ★ 3 months 400
+    ★ 6 months 700
+    ★ Year 1100
+
+    🎁 3-day trial
+
+    Plus did not appear: /paysupport
+    Payment questions: @vchikalkin
+    Telegram support does not help with them
 paysupport-text =
     For payment questions contact support: @vchikalkin
     Telegram support does not help with purchases in this bot
 support-text = Support: @vchikalkin
-donate-text =
-    ❤️ If the bot helped you, support is welcome
-
-    RU Cards: tap the button below
-    Stars: tap an amount
-    If your balance is short, Telegram will offer to buy more
+donate-text = ❤️ If the bot helped you, support is welcome
 donate-thanks = ❤️ Thank you for the support
 donate-invoice-title = Support the bot
 donate-invoice-text = You send { $amount } Stars
-donate-card-button = RU Cards
-period-month = Month 150 ★
-period-3 = 3 months 400 ★
-period-6 = 6 months 700 ★
-period-year = Year 1100 ★
+donate-card-button = RUS Cards
+period-month = ★ Month 150
+period-3 = ★ 3 months 400
+period-6 = ★ 6 months 700
+period-year = ★ Year 1100
 trial-button = 3-day trial
 terms-button = Terms
 admin-stats =
     Users: { $users }
     Plus now: { $plusNow }
     Trial used: { $trials }
-    Payments: { $payments } for { $stars } ★
+    Payments: { $payments } for ★ { $stars }
     Grants: { $grants }
 admin-granted = Plus granted to { $id } until { $date }
 admin-grant-help = Send a Telegram ID or reply to a message

@@ -17,11 +17,11 @@ function donateKeyboard(ctx: Context): InlineKeyboard {
   return new InlineKeyboard()
     .url(ctx.t(DONATE_CARD_BUTTON), env.DONATE_LINK)
     .row()
-    .text('50 ★', 'donate:50')
-    .text('100 ★', 'donate:100')
+    .text('★ 50', 'donate:50')
+    .text('★ 100', 'donate:100')
     .row()
-    .text('250 ★', 'donate:250')
-    .text('500 ★', 'donate:500');
+    .text('★ 250', 'donate:250')
+    .text('★ 500', 'donate:500');
 }
 
 export async function sendDonateOffer(ctx: Context): Promise<void> {

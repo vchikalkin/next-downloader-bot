@@ -8,6 +8,7 @@ import { sentryError } from '@/plus/db';
 import { deliverPaidPlus, getPaymentStatus, markRefunded, recordPayment } from '@/plus/payments';
 import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
+import { clearPlusUi } from './plus';
 import { replyPlusError } from './plus-reply';
 
 const composer = new Composer<Context>();
@@ -71,6 +72,7 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
       }
 
       if (user?.plan === 'plus' && user.plusUntil) {
+        await clearPlusUi(ctx, telegramId);
         await ctx.reply(ctx.t(PLUS_ACTIVATED, { date: formatPlusDate(user.plusUntil) }));
 
         return;
@@ -86,6 +88,7 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
     });
 
     isGranted = true;
+    await clearPlusUi(ctx, telegramId);
     await ctx.reply(ctx.t(PLUS_ACTIVATED, { date: formatPlusDate(until) }));
   } catch (error) {
     sentry.captureException(sentryError(error));
@@ -94,6 +97,7 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
       try {
         await ctx.api.refundStarPayment(telegramId, payment.telegram_payment_charge_id);
         await markRefunded(payment.telegram_payment_charge_id);
+        await clearPlusUi(ctx, telegramId);
         await ctx.reply(ctx.t(PAY_FAILED_REFUND));
 
         return;

@@ -137,7 +137,7 @@ pnpm start
 |------------|-------------|--------------|----------|
 | `BOT_TOKEN` | да | | Токен от @BotFather |
 | `TELEGRAM_API_ROOT` | да | | Базовый URL API (`https://api.telegram.org` или локальный Bot API) |
-| `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `RU Cards` |
+| `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `Российские карты` |
 | `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require` |
 | `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant` и `/stats` |
 | `MEDIA_DIR` | нет | temp ОС | Общая папка, которую читает локальный Bot API |
