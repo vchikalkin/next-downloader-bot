@@ -111,5 +111,5 @@ admin-stats =
     Payments: { $payments } · ★ { $stars }
     Grants: { $grants }
 admin-granted = Granted Plus to { $id } until { $date }
-admin-grant-help = Send a Telegram ID or reply to a message
+admin-grant-help = Send /grant with a Telegram ID: /grant 123456789. Or reply /grant to that person's message.
 pay-failed-refund = Payment went through, but Plus didn't start. I refunded the Stars. If they aren't back, send /paysupport.

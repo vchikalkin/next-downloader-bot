@@ -119,5 +119,5 @@ admin-stats =
     Платежи: { $payments } · ★ { $stars }
     Выдачи: { $grants }
 admin-granted = Plus выдан { $id } до { $date }
-admin-grant-help = Пришлите Telegram ID или ответьте на сообщение
+admin-grant-help = Напишите /grant и Telegram ID: /grant 123456789. Или ответьте /grant на сообщение этого человека.
 pay-failed-refund = Оплата прошла, но Plus не включился. Звёзды вернул. Если их нет на балансе, отправьте /paysupport
