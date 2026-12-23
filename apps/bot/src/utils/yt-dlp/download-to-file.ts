@@ -5,6 +5,7 @@ import { withLargeDownloadSlot } from '@/plus/large-download';
 import { mediaRoot } from '@/plus/media-dir';
 import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, isRecord } from '../extract';
+import { sizeLimitError } from '../product-limit';
 import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 import { runYtDlp } from './yt-dlp';
 
@@ -82,7 +83,7 @@ async function findLargestVideoFile(dir: string): Promise<string> {
   }
 
   if (videoFile.size > currentLimits().maxBytes) {
-    throw new Error(`download failed: exceeds ${String(currentLimits().maxBytes)} bytes`);
+    throw sizeLimitError(currentLimits().maxBytes, videoFile.size);
   }
 
   return videoFile.path;

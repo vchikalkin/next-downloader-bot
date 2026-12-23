@@ -36,6 +36,8 @@ assert.deepEqual(
   adminMenuCommands().map((command) => command.command),
   [...publicNames, 'grant', 'stats'],
 );
+assert.equal(adminMenuCommands('ru').find((command) => command.command === 'plus')?.description, 'До 20 мин и 500 МБ');
+assert.equal(adminMenuCommands('ru').find((command) => command.command === 'terms')?.description, 'Условия Plus');
 assert.equal(adminMenuCommands('ru').find((command) => command.command === 'grant')?.description, 'Выдать Plus');
 assert.equal(adminMenuCommands('ru').find((command) => command.command === 'stats')?.description, 'Статистика');
 assert.equal(isMissingChatError(grammyError('Bad Request: chat not found')), true);

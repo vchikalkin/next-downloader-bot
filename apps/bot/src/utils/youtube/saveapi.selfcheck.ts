@@ -79,15 +79,25 @@ assert.equal(
   '720p',
 );
 
-assert.throws(() => {
-  return pickYoutubeQuality(
-    [
-      { fileSize: 80_000_000, quality: '480p' },
-      { fileSize: 90_000_000, quality: '720p' },
-    ],
-    max,
-  );
-}, /exceeds/u);
+assert.throws(
+  () => {
+    return pickYoutubeQuality(
+      [
+        { fileSize: 80_000_000, quality: '480p' },
+        { fileSize: 90_000_000, quality: '720p' },
+      ],
+      max,
+    );
+  },
+  (error: unknown) => {
+    return (
+      error instanceof Error &&
+      error.message.includes('exceeds') &&
+      'fileBytes' in error &&
+      error.fileBytes === 80_000_000
+    );
+  },
+);
 
 async function tempVideo(): Promise<{ dir: string; filePath: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'yt-saveapi-'));

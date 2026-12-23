@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { withLargeDownloadSlot } from '@/plus/large-download';
 import { mediaRoot } from '@/plus/media-dir';
 import { currentLimits } from '@/plus/plan-context';
-import { isSizeLimitError } from '../product-limit';
+import { isSizeLimitError, sizeLimitError } from '../product-limit';
 import { retry } from '../retry';
 import { downloadUrlToFile } from './http';
 import type { StreamRef } from './types';
@@ -48,6 +48,10 @@ async function fetchToFile(
       },
     });
   } catch (error) {
+    if (isSizeLimitError(error)) {
+      throw error;
+    }
+
     throw new Error(describeFetchError(error));
   }
 }
@@ -97,5 +101,5 @@ export async function downloadFirstFitting(
     throw lastError;
   }
 
-  throw new Error(`download failed: exceeds ${String(currentLimits().maxBytes)} bytes`);
+  throw sizeLimitError(currentLimits().maxBytes);
 }

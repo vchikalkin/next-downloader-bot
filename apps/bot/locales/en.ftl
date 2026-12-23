@@ -16,13 +16,13 @@ start =
     .description = Start the bot
 
 plus =
-    .description = Plus
+    .description = Up to 20 min and 500 MB
 
 donate =
     .description = Thank the bot
 
 terms =
-    .description = Terms
+    .description = Plus terms
 
 paysupport =
     .description = Payment help
@@ -49,14 +49,19 @@ err-invalid-tiktok-response = 🔍 Couldn't get this TikTok. It may be deleted o
 err-invalid-instagram-response = 🔍 Couldn't get this Instagram post. It may be deleted or unavailable.
 err-invalid-pinterest-response = 🔍 Couldn't get this pin. It may be deleted or unavailable.
 err-video-duration-exceeded = 🚫 This video is too long
-err-file-too-big = 🚫 This file is too large
+err-video-duration-unknown = 🚫 Couldn't tell how long this video is
+err-video-too-long = 🚫 This video is longer than 20 minutes
+err-file-too-big = 🚫 This file is larger than 50 MB
+err-file-too-big-plus = 🚫 This file is larger than 500 MB
+err-plus-in-private = { $text }
+    Plus will open in a private chat with the bot.
 err-stream = 🚫 I can't download live streams.
 
 msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or photo without a watermark and include the post text.
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Up to 1080p and 20 minutes
+plus-lead = Up to 1080p, 20 minutes, and 500 MB
 plus-line-month = ★ 1 month: 150 Stars, renews every 30 days
 plus-line-3 = ★ 3 months: 400 Stars
 plus-line-6 = ★ 6 months: 700 Stars
@@ -64,9 +69,10 @@ plus-line-year = ★ 1 year: 1100 Stars
 plus-line-trial = 🎁 3-day trial
 
 plus-active = ⭐ <b>Plus</b> is active until { $date }
-plus-activated = ⭐ Plus is active until { $date }
+plus-activated = ⭐ Plus is active until { $date }. Send the link again.
 plus-trial-started = ⭐ Plus is active until { $date }
-plus-button = Plus
+plus-button = Increase to 20 min
+plus-size-button = Increase to 500 MB
 plus-terms-confirm = Read /terms before paying
 plus-accept = I accept the terms
 plus-back = Back

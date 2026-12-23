@@ -4,6 +4,7 @@ import { ERR_STREAM } from '@/constants/i18n';
 import { PLUS_YOUTUBE_MAX_HEIGHT } from '@/constants/limits';
 import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, downloadToTempFile, isRecord } from '../extract';
+import { sizeLimitError } from '../product-limit';
 import { saveApiJson, saveApiKey, youtubeSaveApiAttempts } from '../saveapi';
 import { assertMaxVideoDuration, probeDurationSeconds } from '../video-duration';
 
@@ -58,6 +59,22 @@ function pickBestQuality(
   return best?.quality ?? null;
 }
 
+function smallestOverLimit(formats: YoutubeFormatSize[], maxBytes: number): number | null {
+  let smallest: number | null = null;
+
+  for (const format of formats) {
+    if (format.fileSize === null || format.fileSize <= maxBytes) {
+      continue;
+    }
+
+    if (smallest === null || format.fileSize < smallest) {
+      smallest = format.fileSize;
+    }
+  }
+
+  return smallest;
+}
+
 /** Prefer 480p; drop lower if needed. Use 720p+ only when nothing at or below 480p exists. */
 export function pickYoutubeQuality(
   formats: YoutubeFormatSize[],
@@ -80,7 +97,7 @@ export function pickYoutubeQuality(
       return best;
     }
 
-    throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+    throw sizeLimitError(maxBytes, smallestOverLimit(formats, maxBytes));
   }
 
   if (formats.length === 0) {
@@ -117,7 +134,7 @@ export function pickYoutubeQuality(
     }
   }
 
-  throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+  throw sizeLimitError(maxBytes, smallestOverLimit(formats, maxBytes));
 }
 
 function parseFormats(value: unknown): YoutubeFormatSize[] {

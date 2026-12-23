@@ -10,6 +10,7 @@ import {
 } from 'undici';
 import { PLUS_DOWNLOAD_TIMEOUT_MS } from '@/constants/limits';
 import { currentLimits } from '@/plus/plan-context';
+import { sizeLimitError } from '../product-limit';
 import { assertPublicHttpUrl } from './public-url';
 
 const agent = new Agent({
@@ -101,10 +102,6 @@ export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): 
   return fetchPublic(input, init, agent);
 }
 
-function sizeLimitError(maxBytes: number): Error {
-  return new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
-}
-
 export async function readResponseBuffer(
   response: Response,
   maxBytes = currentLimits().maxBytes,
@@ -112,7 +109,7 @@ export async function readResponseBuffer(
   const contentLength = Number(response.headers.get('content-length'));
 
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+    throw sizeLimitError(maxBytes, contentLength);
   }
 
   if (!response.body) {
@@ -128,7 +125,7 @@ export async function readResponseBuffer(
     bytes = bytes + buffer.length;
 
     if (bytes > maxBytes) {
-      throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+      throw sizeLimitError(maxBytes);
     }
 
     chunks.push(buffer);
@@ -171,7 +168,7 @@ export async function downloadUrlToFile(
     const contentLength = Number(fetchResponse.headers.get('content-length'));
 
     if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-      throw sizeLimitError(maxBytes);
+      throw sizeLimitError(maxBytes, contentLength);
     }
 
     let bytes = 0;

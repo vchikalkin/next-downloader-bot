@@ -16,13 +16,13 @@ start =
     .description = Запустить бота
 
 plus =
-    .description = Plus
+    .description = До 20 мин и 500 МБ
 
 donate =
     .description = Поблагодарить
 
 terms =
-    .description = Условия
+    .description = Условия Plus
 
 paysupport =
     .description = Помощь с оплатой
@@ -49,14 +49,19 @@ err-invalid-tiktok-response = 🔍 Не удалось получить это �
 err-invalid-instagram-response = 🔍 Не удалось получить эту запись Instagram. Она удалена или недоступна
 err-invalid-pinterest-response = 🔍 Не удалось получить этот пин. Он удалён или недоступен
 err-video-duration-exceeded = 🚫 Видео слишком длинное
-err-file-too-big = 🚫 Файл слишком большой
+err-video-duration-unknown = 🚫 Не удалось узнать длину видео
+err-video-too-long = 🚫 Видео длиннее 20 минут
+err-file-too-big = 🚫 Файл больше 50 МБ
+err-file-too-big-plus = 🚫 Файл больше 500 МБ
+err-plus-in-private = { $text }
+    Plus откроется в личке с ботом.
 err-stream = 🚫 Прямые эфиры не скачиваю
 
 msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest. Скачаю видео или фото без водяного знака и пришлю текст поста
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = До 1080p и 20 минут
+plus-lead = До 1080p, 20 минут и 500 МБ
 plus-line-month = ★ 1 месяц: 150 звёзд, продление каждые 30 дней
 plus-line-3 = ★ 3 месяца: 400 звёзд
 plus-line-6 = ★ 6 месяцев: 700 звёзд
@@ -64,9 +69,10 @@ plus-line-year = ★ 1 год: 1100 звёзд
 plus-line-trial = 🎁 Пробные 3 дня
 
 plus-active = ⭐ <b>Plus</b> активен до { $date }
-plus-activated = ⭐ Plus активирован до { $date }
+plus-activated = ⭐ Plus активирован до { $date }. Отправьте ссылку ещё раз.
 plus-trial-started = ⭐ Plus активирован до { $date }
-plus-button = Plus
+plus-button = Увеличить до 20 мин
+plus-size-button = Увеличить до 500 МБ
 plus-terms-confirm = Перед оплатой откройте /terms
 plus-accept = Принимаю условия
 plus-back = Назад

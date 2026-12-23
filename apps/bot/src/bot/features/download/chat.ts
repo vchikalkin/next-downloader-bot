@@ -1,8 +1,16 @@
 import * as sentry from '@sentry/node';
-import { ERR_FILE_TOO_BIG, ERR_GENERIC, PLUS_BUTTON } from '@/constants/i18n';
+import {
+  ERR_FILE_TOO_BIG,
+  ERR_GENERIC,
+  ERR_PLUS_IN_PRIVATE,
+  ERR_VIDEO_DURATION_EXCEEDED,
+  PLUS_BUTTON,
+  PLUS_SIZE_BUTTON,
+} from '@/constants/i18n';
 import { sentryError } from '@/plus/db';
 import { currentLimits } from '@/plus/plan-context';
-import { plusUnlocksDuration } from '@/utils/video-duration';
+import { plusUnlocksSize, sizeLimitReplyKey } from '@/utils/product-limit';
+import { durationReplyKey, plusUnlocksDuration } from '@/utils/video-duration';
 import type { Context } from '../../context';
 import { isExpectedTelegramChatError } from '../../helpers/telegram-errors';
 
@@ -78,26 +86,57 @@ function errorKey(error: unknown): string {
   return ERR_GENERIC;
 }
 
+function plusButtonFor(error: unknown): string | null {
+  if (plusUnlocksDuration(error)) {
+    return PLUS_BUTTON;
+  }
+
+  if (plusUnlocksSize(error)) {
+    return PLUS_SIZE_BUTTON;
+  }
+
+  return null;
+}
+
+function replyErrorKey(error: unknown): string {
+  const key = errorKey(error);
+
+  if (key === ERR_VIDEO_DURATION_EXCEEDED) {
+    return durationReplyKey(error);
+  }
+
+  if (key === ERR_FILE_TOO_BIG) {
+    return sizeLimitReplyKey(error, currentLimits().plan);
+  }
+
+  return key;
+}
+
 export async function replyDownloadError(
   context: Context,
   error: unknown,
   replyToMessageId?: number,
 ) {
-  const key = errorKey(error);
-  const text = context.t(key);
+  const key = replyErrorKey(error);
+  const plusButtonKey = plusButtonFor(error);
   const shouldShowPlus =
-    plusUnlocksDuration(error) &&
+    plusButtonKey !== null &&
     currentLimits().plan === 'free' &&
     Boolean(context.me.username);
+  const isGroup = context.chat?.type === 'group' || context.chat?.type === 'supergroup';
+  const text =
+    shouldShowPlus && isGroup
+      ? context.t(ERR_PLUS_IN_PRIVATE, { text: context.t(key) })
+      : context.t(key);
   const options = {
     reply_parameters: replyParams(replyToMessageId),
-    ...(shouldShowPlus
+    ...(shouldShowPlus && plusButtonKey
       ? {
           reply_markup: {
             inline_keyboard: [
               [
                 {
-                  text: context.t(PLUS_BUTTON),
+                  text: context.t(plusButtonKey),
                   url: `https://t.me/${context.me.username}?start=plus`,
                 },
               ],

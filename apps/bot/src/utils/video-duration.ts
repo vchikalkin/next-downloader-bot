@@ -1,6 +1,10 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import {
+  ERR_VIDEO_DURATION_EXCEEDED,
+  ERR_VIDEO_DURATION_UNKNOWN,
+  ERR_VIDEO_TOO_LONG,
+} from '@/constants/i18n';
 import { PLUS_MAX_VIDEO_DURATION_SECONDS } from '@/constants/limits';
 import { currentLimits } from '@/plus/plan-context';
 
@@ -38,6 +42,20 @@ export function plusUnlocksDuration(error: unknown): boolean {
   const durationSeconds = durationSecondsOf(error);
 
   return durationSeconds !== null && durationSeconds <= PLUS_MAX_VIDEO_DURATION_SECONDS;
+}
+
+export function durationReplyKey(error: unknown): string {
+  const durationSeconds = durationSecondsOf(error);
+
+  if (durationSeconds === null) {
+    return ERR_VIDEO_DURATION_UNKNOWN;
+  }
+
+  if (durationSeconds > PLUS_MAX_VIDEO_DURATION_SECONDS) {
+    return ERR_VIDEO_TOO_LONG;
+  }
+
+  return ERR_VIDEO_DURATION_EXCEEDED;
 }
 
 export async function probeDurationSeconds(filePath: string): Promise<number | null> {
