@@ -1,15 +1,15 @@
 bot-name = Next Downloader Bot | TikTok, Instagram, YouTube, Pinterest
 
 description =
-    🎬 Send a TikTok, Instagram, YouTube, or Pinterest link. 📥 I'll download the video, photos, Reels, or Shorts without a watermark, with the description. You can add the bot to a group.
+    🎬 Send a TikTok, Instagram, YouTube, or Pinterest link. 📥 I'll download the video, photos, Reels, or Shorts without a watermark and include the post text. You can add the bot to a group.
 
     Support: @vchikalkin
-    Donate: https://t.me/next_downloader_bot?start=donate
+    Thank the bot: https://t.me/next_downloader_bot?start=donate
 
 short-description =
-    🎬 I download videos and photos without a watermark.
+    🎬 I'll download videos and photos without a watermark.
     Support: @vchikalkin
-    Donate: /donate
+    Thanks: /donate
 
 
 start =
@@ -19,46 +19,46 @@ plus =
     .description = Plus
 
 donate =
-    .description = Donate
+    .description = Thank the bot
 
 terms =
     .description = Terms
 
 paysupport =
-    .description = Payments
+    .description = Payment help
 
 support =
     .description = Support
 
 
-err-invalid-url = ❌ Invalid URL. Send a TikTok, Instagram, YouTube, or Pinterest link, for example https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
-err-invalid-download-urls = 🔍 No download links found. The video may be deleted or unavailable
+err-invalid-url = ❌ That link doesn't look right. Send a TikTok, Instagram, YouTube, or Pinterest link.
+err-invalid-download-urls = 🔍 Couldn't find a file to download. The post may be deleted or unavailable.
 err-generic = ⚠️ Something went wrong. Try again in a few seconds
-err-limit-exceeded = 🚫 Too many requests. Wait a moment
+err-limit-exceeded = 🚫 Too many requests. Please wait a moment.
 
 downloading-started = ⏳ Downloading…
 msg-sent-by = by { $username } from
 
-err-invalid-tiktok-response = 🔍 Bad TikTok response. The video may be deleted or unavailable
-err-invalid-instagram-response = 🔍 Bad Instagram response. The post may be deleted or unavailable
-err-invalid-pinterest-response = 🔍 Bad Pinterest response. The pin may be deleted or unavailable
-err-video-duration-exceeded = 🚫 Video is too long
-err-file-too-big = 🚫 File is too large
-err-stream = 🚫 Streams are not downloaded
-err-large-file-busy = ⏳ A large file is downloading, wait
+err-invalid-tiktok-response = 🔍 Couldn't get this TikTok. It may be deleted or unavailable.
+err-invalid-instagram-response = 🔍 Couldn't get this Instagram post. It may be deleted or unavailable.
+err-invalid-pinterest-response = 🔍 Couldn't get this pin. It may be deleted or unavailable.
+err-video-duration-exceeded = 🚫 This video is too long
+err-file-too-big = 🚫 This file is too large
+err-stream = 🚫 I can't download live streams.
+err-large-file-busy = ⏳ A large file is downloading. Please wait.
 
-msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or image without a watermark, with the description, for example https://vt.tiktok.com/, https://www.instagram.com/p/, https://www.youtube.com/watch?v=, https://pin.it/
+msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll download the video or photo without a watermark and include the post text.
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Higher quality and longer videos
-plus-line-month = ★ Month 150 (renews every 30 days)
-plus-line-3 = ★ 3 months 400
-plus-line-6 = ★ 6 months 700
-plus-line-year = ★ Year 1100
+plus-lead = Up to 1080p and 20 minutes
+plus-line-month = ★ 1 month: 150 Stars, renews every 30 days
+plus-line-3 = ★ 3 months: 400 Stars
+plus-line-6 = ★ 6 months: 700 Stars
+plus-line-year = ★ 1 year: 1100 Stars
 plus-line-trial = 🎁 3-day trial
 
-plus-active = ⭐ <b>Plus</b> until { $date }
+plus-active = ⭐ <b>Plus</b> is active until { $date }
 plus-activated = ⭐ Plus is active until { $date }
 plus-trial-started = ⭐ Plus is active until { $date }
 plus-button = Plus
@@ -67,49 +67,49 @@ plus-accept = I accept the terms
 plus-back = Back
 plus-pay = ★ Pay { $price }
 plus-invoice-title = Plus
-plus-invoice-month = Plus month (renews every 30 days)
+plus-invoice-month = Plus for 1 month, renews every 30 days
 plus-invoice-prepaid = Plus for { $months } months
 terms-text =
     📋 <b>Plus terms</b>
 
     🎬 Up to 1080p and 20 minutes
-    📦 File up to 500 MB
-    🚫 Streams are not downloaded
+    📦 Files up to 500 MB
+    🚫 I can't download live streams.
 
     👤 Personal subscription
     ⭐ Pay with Telegram Stars
 
-    ★ Month 150 (renews every 30 days)
-    ★ 3 months 400
-    ★ 6 months 700
-    ★ Year 1100
+    ★ 1 month: 150 Stars, renews every 30 days
+    ★ 3 months: 400 Stars
+    ★ 6 months: 700 Stars
+    ★ 1 year: 1100 Stars
 
     🎁 3-day trial
 
-    Plus did not appear: /paysupport
+    Plus didn't show up? Send /paysupport
     Payment questions: @vchikalkin
-    Telegram support does not help with payment questions
+    Telegram Support can't help with bot payments.
 paysupport-text =
-    For payment questions write to @vchikalkin
-    Telegram support does not help with purchases in this bot
+    For payment questions, write to @vchikalkin
+    Telegram Support can't help with purchases in this bot.
 support-text = Support: @vchikalkin
-donate-text = ❤️ If the bot helped you, I'd be glad of the support
+donate-text = ❤️ If the bot helped you, I'd appreciate your support.
 donate-thanks = ❤️ Thank you for the support
 donate-invoice-title = Support the bot
-donate-invoice-text = You send { $amount } Stars
-donate-card-button = RUS Cards
-period-month = ★ Month 150
-period-3 = ★ 3 months 400
-period-6 = ★ 6 months 700
-period-year = ★ Year 1100
+donate-invoice-text = You're sending { $amount } Stars.
+donate-card-button = Russian cards
+period-month = ★ 1 month · 150
+period-3 = ★ 3 months · 400
+period-6 = ★ 6 months · 700
+period-year = ★ 1 year · 1100
 trial-button = 3-day trial
 terms-button = Terms
 admin-stats =
     Users: { $users }
-    Plus now: { $plusNow }
-    Trial used: { $trials }
-    Payments: { $payments } for ★ { $stars }
+    Active Plus: { $plusNow }
+    Trials: { $trials }
+    Payments: { $payments } · ★ { $stars }
     Grants: { $grants }
-admin-granted = Plus granted to { $id } until { $date }
+admin-granted = Granted Plus to { $id } until { $date }
 admin-grant-help = Send a Telegram ID or reply to a message
-pay-failed-refund = Payment went through, Plus did not start. Stars refunded. If they are missing, write /paysupport
+pay-failed-refund = Payment went through, but Plus didn't start. I refunded the Stars. If they aren't back, send /paysupport.
