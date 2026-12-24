@@ -157,7 +157,7 @@ Local / self-host stack (builds the bot image):
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. Put the Aiven project CA at `certs/ca.pem` next to that compose file. CI on `master` builds and pushes to Docker Hub via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploy runs only when you start that workflow from Actions on `master`.
+Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. Put the Aiven project CA at `certs/ca.pem` next to that compose file. CI on `master` builds and pushes to Docker Hub via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploy runs only when you start that workflow from Actions on `master`, and it pulls the image that CI already built for that commit.
 
 ## Project layout
 
