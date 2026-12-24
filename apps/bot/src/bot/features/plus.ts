@@ -1,10 +1,6 @@
 import { Composer, InlineKeyboard } from 'grammy';
 import { env } from '@/config/env';
 import {
-  PERIOD_3,
-  PERIOD_6,
-  PERIOD_MONTH,
-  PERIOD_YEAR,
   PLUS_ACCEPT,
   PLUS_ACTIVATED,
   PLUS_ACTIVE,
@@ -12,24 +8,19 @@ import {
   PLUS_INVOICE_MONTH,
   PLUS_INVOICE_PREPAID,
   PLUS_INVOICE_TITLE,
-  PLUS_LEAD,
-  PLUS_LINE_3,
-  PLUS_LINE_6,
-  PLUS_LINE_MONTH,
-  PLUS_LINE_TRIAL,
-  PLUS_LINE_YEAR,
   PLUS_PAY,
+  PLUS_TARIFF_OFF,
   PLUS_TITLE,
   TERMS_BUTTON,
-  TERMS_TEXT,
   TRIAL_BUTTON,
 } from '@/constants/i18n';
 import { MONTH_SUBSCRIPTION_SECONDS } from '@/constants/limits';
 import { startTrial, upsertUser, type UserPlus } from '@/plus/access';
-import { type ActiveTariff,activeTariff } from '@/plus/active-tariff';
-import { plusPayload, type PlusPeriod, plusPrices } from '@/plus/catalog';
+import { plusPayload, type PlusPeriod, type PlusTariff } from '@/plus/catalog';
 import { formatPlusDate } from '@/plus/dates';
 import { isDatabaseUnavailableError } from '@/plus/db';
+import { periodButtonKey, plusOfferBody, termsMessage } from '@/plus/offer-copy';
+import { getTariff, listTariffs } from '@/plus/tariffs';
 import { redis } from '@/utils/redis';
 import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
@@ -110,41 +101,26 @@ async function showMenu(
   }
 }
 
-function tariffLine(ctx: Context, key: string, active: boolean): string {
-  const line = ctx.t(key);
+function periodButtons(ctx: Context, user: UserPlus, tariffs: PlusTariff[]): InlineKeyboard {
+  const keyboard = new InlineKeyboard();
+  const enabled = tariffs.filter((tariff) => tariff.enabled);
 
-  return active ? `<b>${line}</b>` : line;
-}
+  for (const [index, tariff] of enabled.entries()) {
+    keyboard.text(
+      ctx.t(periodButtonKey(tariff.period), { price: tariff.stars }),
+      `plus:ask:${tariff.period}`,
+    );
 
-function plusOfferBody(ctx: Context, user: UserPlus): string {
-  const active = user.plan === 'plus' ? activeTariff(user.plusKind) : null;
-  const line = (key: string, tariff: ActiveTariff) => tariffLine(ctx, key, active === tariff);
-
-  return [
-    ctx.t(PLUS_LEAD),
-    '',
-    line(PLUS_LINE_MONTH, 'month'),
-    line(PLUS_LINE_3, '3'),
-    line(PLUS_LINE_6, '6'),
-    line(PLUS_LINE_YEAR, '12'),
-    '',
-    line(PLUS_LINE_TRIAL, 'trial'),
-  ].join('\n');
-}
-
-function periodButtons(ctx: Context, user: UserPlus): InlineKeyboard {
-  const keyboard = new InlineKeyboard()
-    .text(ctx.t(PERIOD_MONTH), 'plus:ask:1')
-    .text(ctx.t(PERIOD_3), 'plus:ask:3')
-    .row()
-    .text(ctx.t(PERIOD_6), 'plus:ask:6')
-    .text(ctx.t(PERIOD_YEAR), 'plus:ask:12');
-
-  if (!user.trialUsed && user.plan !== 'plus') {
-    keyboard.row().text(ctx.t(TRIAL_BUTTON), 'plus:trial');
+    if (index % 2 === 1 || index === enabled.length - 1) {
+      keyboard.row();
+    }
   }
 
-  keyboard.row().text(ctx.t(TERMS_BUTTON), 'plus:terms');
+  if (!user.trialUsed && user.plan !== 'plus') {
+    keyboard.text(ctx.t(TRIAL_BUTTON), 'plus:trial').row();
+  }
+
+  keyboard.text(ctx.t(TERMS_BUTTON), 'plus:terms');
 
   return keyboard;
 }
@@ -161,6 +137,11 @@ function termsButtons(ctx: Context, period?: PlusPeriod): InlineKeyboard {
   return keyboard;
 }
 
+async function rejectSoldOut(ctx: Context): Promise<void> {
+  await ctx.answerCallbackQuery({ text: ctx.t(PLUS_TARIFF_OFF) });
+  await sendPlusOffer(ctx);
+}
+
 export async function sendPlusOffer(ctx: Context): Promise<void> {
   if (!ctx.from) {
     return;
@@ -172,26 +153,31 @@ export async function sendPlusOffer(ctx: Context): Promise<void> {
     }
 
     const user = await upsertUser(ctx.from.id, ctx.from.username);
+    const tariffs = await listTariffs();
     const title =
       user.plan === 'plus' && user.plusUntil
         ? ctx.t(PLUS_ACTIVE, { date: formatPlusDate(user.plusUntil) })
         : ctx.t(PLUS_TITLE);
 
-    await showMenu(ctx, `${title}\n${plusOfferBody(ctx, user)}`, periodButtons(ctx, user));
+    await showMenu(
+      ctx,
+      `${title}\n${plusOfferBody((key, vars) => ctx.t(key, vars), tariffs, user.plusKind, user.plan)}`,
+      periodButtons(ctx, user, tariffs),
+    );
   } catch (error) {
     await replyPlusError(ctx, error);
   }
 }
 
-async function sendPrepaidInvoice(ctx: Context, period: PlusPeriod): Promise<void> {
-  const months = Number(period);
+async function sendPrepaidInvoice(ctx: Context, tariff: PlusTariff): Promise<void> {
+  const months = Number(tariff.period);
 
   const invoice = await ctx.replyWithInvoice(
     ctx.t(PLUS_INVOICE_TITLE),
     ctx.t(PLUS_INVOICE_PREPAID, { months }),
-    plusPayload(period),
+    plusPayload(tariff.period, tariff.stars),
     'XTR',
-    [{ amount: plusPrices[period], label: ctx.t(PLUS_INVOICE_TITLE) }],
+    [{ amount: tariff.stars, label: ctx.t(PLUS_INVOICE_TITLE) }],
     { provider_token: '', start_parameter: 'plus' },
   );
 
@@ -200,14 +186,14 @@ async function sendPrepaidInvoice(ctx: Context, period: PlusPeriod): Promise<voi
   }
 }
 
-async function sendMonthInvoice(ctx: Context): Promise<void> {
+async function sendMonthInvoice(ctx: Context, tariff: PlusTariff): Promise<void> {
   const link = await ctx.api.createInvoiceLink(
     ctx.t(PLUS_INVOICE_TITLE),
     ctx.t(PLUS_INVOICE_MONTH),
-    plusPayload('1'),
+    plusPayload('1', tariff.stars),
     '',
     'XTR',
-    [{ amount: plusPrices['1'], label: ctx.t(PLUS_INVOICE_TITLE) }],
+    [{ amount: tariff.stars, label: ctx.t(PLUS_INVOICE_TITLE) }],
     { subscription_period: MONTH_SUBSCRIPTION_SECONDS },
   );
 
@@ -215,7 +201,7 @@ async function sendMonthInvoice(ctx: Context): Promise<void> {
     ctx,
     ctx.t(PLUS_INVOICE_MONTH),
     new InlineKeyboard()
-      .url(ctx.t(PLUS_PAY, { price: plusPrices['1'] }), link)
+      .url(ctx.t(PLUS_PAY, { price: tariff.stars }), link)
       .row()
       .text(ctx.t(PLUS_BACK), 'plus:back'),
   );
@@ -230,30 +216,62 @@ feature.callbackQuery('plus:back', logHandle('plus-back'), async (ctx) => {
 
 feature.callbackQuery('plus:terms', logHandle('plus-terms'), async (ctx) => {
   await ctx.answerCallbackQuery();
-  await showMenu(ctx, ctx.t(TERMS_TEXT), termsButtons(ctx));
+
+  try {
+    await showMenu(ctx, termsMessage((key, vars) => ctx.t(key, vars), await listTariffs()), termsButtons(ctx));
+  } catch (error) {
+    await replyPlusError(ctx, error);
+  }
 });
 
 feature.callbackQuery(/^plus:ask:([136]|12)$/u, logHandle('plus-ask'), async (ctx) => {
-  await ctx.answerCallbackQuery();
-  const period = ctx.match[1] as PlusPeriod;
-
-  await showMenu(ctx, ctx.t(TERMS_TEXT), termsButtons(ctx, period));
-});
-
-feature.callbackQuery(/^plus:ok:([136]|12)$/u, logHandle('plus-ok'), async (ctx) => {
-  await ctx.answerCallbackQuery();
   const period = ctx.match[1] as PlusPeriod;
 
   try {
+    const tariff = await getTariff(period);
+
+    if (!tariff?.enabled) {
+      await rejectSoldOut(ctx);
+
+      return;
+    }
+
+    await ctx.answerCallbackQuery();
+    await showMenu(
+      ctx,
+      termsMessage((key, vars) => ctx.t(key, vars), await listTariffs()),
+      termsButtons(ctx, period),
+    );
+  } catch (error) {
+    await ctx.answerCallbackQuery().catch(() => undefined);
+    await replyPlusError(ctx, error);
+  }
+});
+
+feature.callbackQuery(/^plus:ok:([136]|12)$/u, logHandle('plus-ok'), async (ctx) => {
+  const period = ctx.match[1] as PlusPeriod;
+
+  try {
+    const tariff = await getTariff(period);
+
+    if (!tariff?.enabled) {
+      await rejectSoldOut(ctx);
+
+      return;
+    }
+
+    await ctx.answerCallbackQuery();
+
     if (period === '1') {
-      await sendMonthInvoice(ctx);
+      await sendMonthInvoice(ctx, tariff);
 
       return;
     }
 
     await clearPlusUi(ctx, ctx.from.id);
-    await sendPrepaidInvoice(ctx, period);
+    await sendPrepaidInvoice(ctx, tariff);
   } catch (error) {
+    await ctx.answerCallbackQuery().catch(() => undefined);
     await replyPlusError(ctx, error);
   }
 });

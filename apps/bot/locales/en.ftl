@@ -39,6 +39,9 @@ stats =
 users =
     .description = Users
 
+tariffs =
+    .description = Tariffs
+
 
 err-invalid-url = ❌ That link doesn't look right. Send a TikTok, Instagram, YouTube, or Pinterest link.
 err-invalid-download-urls = 🔍 Couldn't find a file to download. The post may be deleted or unavailable.
@@ -65,11 +68,13 @@ msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
 plus-lead = Videos up to 1080p, Shorts up to 720p, 20 minutes, and 500 MB
-plus-line-month = ★ 1 month: 150 Stars, renews every 30 days
-plus-line-3 = ★ 3 months: 400 Stars
-plus-line-6 = ★ 6 months: 700 Stars
-plus-line-year = ★ 1 year: 1100 Stars
+plus-line-month = ★ 1 month: { $price } Stars, renews every 30 days
+plus-line-3 = ★ 3 months: { $price } Stars
+plus-line-6 = ★ 6 months: { $price } Stars
+plus-line-year = ★ 1 year: { $price } Stars
 plus-line-trial = 🎁 3-day trial
+plus-sales-paused = I'm not accepting payment right now
+plus-tariff-off = This period is not for sale right now
 
 plus-active = ⭐ <b>Plus</b> is active until { $date }
 plus-activated = ⭐ Plus is active until { $date }. Send the link again.
@@ -93,10 +98,7 @@ terms-text =
     👤 Personal subscription
     ⭐ Pay with Telegram Stars
 
-    ★ 1 month: 150 Stars, renews every 30 days
-    ★ 3 months: 400 Stars
-    ★ 6 months: 700 Stars
-    ★ 1 year: 1100 Stars
+    { $plans }
 
     🎁 3-day trial
 
@@ -112,10 +114,10 @@ donate-thanks = ❤️ Thank you for the support
 donate-invoice-title = Support the bot
 donate-invoice-text = You're sending { $amount } Stars.
 donate-card-button = Russian cards
-period-month = ★ 1 month · 150
-period-3 = ★ 3 months · 400
-period-6 = ★ 6 months · 700
-period-year = ★ 1 year · 1100
+period-month = ★ 1 month · { $price }
+period-3 = ★ 3 months · { $price }
+period-6 = ★ 6 months · { $price }
+period-year = ★ 1 year · { $price }
 trial-button = 3-day trial
 terms-button = Terms
 admin-stats =
@@ -157,3 +159,18 @@ admin-users-payment-donate = donate
 admin-users-status-paid = paid
 admin-users-status-refunded = refunded
 pay-failed-refund = Payment went through, but Plus didn't start. I refunded the Stars. If they aren't back, send /paysupport.
+admin-tariffs-title = Plus tariffs
+admin-tariff-name-month = 1 month
+admin-tariff-name-3 = 3 months
+admin-tariff-name-6 = 6 months
+admin-tariff-name-year = 1 year
+admin-tariff-price = Price: { $price } ★
+admin-tariff-on = Status: on sale
+admin-tariff-off = Status: off
+admin-tariff-list-off = off
+admin-tariff-edit = Change price
+admin-tariff-disable = Turn off
+admin-tariff-enable = Turn on
+admin-tariff-ask-price = Send the price in Stars, a whole number from 1 to 10000
+admin-tariff-bad-price = Need a whole number from 1 to 10000
+admin-tariff-confirm-off = Turn off { $name }? It will leave /plus

@@ -9,6 +9,7 @@ import { logger } from '@/utils/logger';
 import { redis } from '@/utils/redis';
 import type { Context } from './context';
 import * as features from './features';
+import { clearTariffPriceWait } from './features/admin';
 import { errorHandler } from './handlers/errors';
 import { downloadRequestKey } from './helpers/rate-limit';
 import { i18n } from './i18n';
@@ -35,10 +36,28 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
         return `admin-users:${String(ctx.chat.id)}`;
       }
 
+      if (ctx.callbackQuery?.data?.startsWith('at:') && ctx.chat) {
+        return `admin-tariffs:${String(ctx.chat.id)}`;
+      }
+
       return undefined;
     }),
   );
   bot.use(i18n);
+
+  bot.use(async (context, next) => {
+    const text = context.message && 'text' in context.message ? context.message.text : undefined;
+
+    if (
+      context.chat?.type === 'private' &&
+      context.from?.id === env.ADMIN_TELEGRAM_ID &&
+      (text?.startsWith('/') || context.callbackQuery)
+    ) {
+      clearTariffPriceWait();
+    }
+
+    await next();
+  });
 
   bot.use(async (context, next) => {
     context.logger = logger.child({

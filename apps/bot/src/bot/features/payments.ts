@@ -1,11 +1,12 @@
 import { Composer } from 'grammy';
 import * as sentry from '@sentry/node';
-import { DONATE_THANKS, PAY_FAILED_REFUND, PLUS_ACTIVATED } from '@/constants/i18n';
+import { DONATE_THANKS, PAY_FAILED_REFUND, PLUS_ACTIVATED, PLUS_TARIFF_OFF } from '@/constants/i18n';
 import { getUserFromDb } from '@/plus/access';
-import { expectedAmount, parsePayload } from '@/plus/catalog';
+import { parsePayload, plusCheckoutOk } from '@/plus/catalog';
 import { formatPlusDate } from '@/plus/dates';
 import { sentryError } from '@/plus/db';
 import { deliverPaidPlus, getPaymentStatus, markRefunded, recordPayment } from '@/plus/payments';
+import { getTariff } from '@/plus/tariffs';
 import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
 import { clearPlusUi } from './plus';
@@ -13,21 +14,73 @@ import { replyPlusError } from './plus-reply';
 
 const composer = new Composer<Context>();
 
-composer.on('pre_checkout_query', logHandle('pre-checkout'), async (ctx) => {
-  const payload = ctx.preCheckoutQuery.invoice_payload;
-  const amount = expectedAmount(payload);
-  const isCheckoutOk =
-    ctx.preCheckoutQuery.currency === 'XTR' &&
-    amount !== null &&
-    ctx.preCheckoutQuery.total_amount === amount;
+interface RenewalFlags {
+  is_first_recurring?: true;
+  is_recurring?: true;
+}
 
-  if (!isCheckoutOk) {
-    await ctx.answerPreCheckoutQuery(false, ctx.t('err-generic'));
-
-    return;
+function renewalState(payment: RenewalFlags): boolean | undefined {
+  if (payment.is_first_recurring) {
+    return false;
   }
 
-  await ctx.answerPreCheckoutQuery(true);
+  if (payment.is_recurring) {
+    return true;
+  }
+
+  return undefined;
+}
+
+async function checkoutOk(
+  payload: string,
+  amount: number,
+  telegramId: number,
+  isRenewal?: boolean,
+): Promise<'donate' | 'off' | 'ok' | 'reject'> {
+  const parsed = parsePayload(payload);
+
+  if (!parsed) {
+    return 'reject';
+  }
+
+  if (parsed.kind === 'donate') {
+    return parsed.amount === amount ? 'donate' : 'reject';
+  }
+
+  const [tariff, user] = await Promise.all([getTariff(parsed.period), getUserFromDb(telegramId)]);
+  const isOk = plusCheckoutOk({
+    amount,
+    isRenewal,
+    monthlyChargeId: user?.monthlyChargeId ?? null,
+    payload,
+    tariff,
+  });
+
+  if (isOk) {
+    return 'ok';
+  }
+
+  return tariff && !tariff.enabled ? 'off' : 'reject';
+}
+
+composer.on('pre_checkout_query', logHandle('pre-checkout'), async (ctx) => {
+  const payload = ctx.preCheckoutQuery.invoice_payload;
+
+  try {
+    const result = await checkoutOk(payload, ctx.preCheckoutQuery.total_amount, ctx.from.id);
+    const isCheckoutOk = ctx.preCheckoutQuery.currency === 'XTR' && (result === 'ok' || result === 'donate');
+
+    if (!isCheckoutOk) {
+      await ctx.answerPreCheckoutQuery(false, ctx.t(result === 'off' ? PLUS_TARIFF_OFF : 'err-generic'));
+
+      return;
+    }
+
+    await ctx.answerPreCheckoutQuery(true);
+  } catch (error) {
+    sentry.captureException(sentryError(error));
+    await ctx.answerPreCheckoutQuery(false, ctx.t('err-generic'));
+  }
 });
 
 composer.on('message:successful_payment', logHandle('successful-payment'), async (ctx) => {
@@ -39,13 +92,15 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
     return;
   }
 
-  if (expectedAmount(payment.invoice_payload) !== payment.total_amount) {
-    return;
-  }
-
   let isGranted = false;
 
   try {
+    const checkout = await checkoutOk(
+      payment.invoice_payload,
+      payment.total_amount,
+      telegramId,
+      renewalState(payment),
+    );
     const recorded = await recordPayment({
       amount: payment.total_amount,
       chargeId: payment.telegram_payment_charge_id,
@@ -54,6 +109,17 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
       payload: payment.invoice_payload,
       telegramId,
     });
+
+    if (checkout !== 'ok' && checkout !== 'donate') {
+      if (parsed.kind === 'plus' && recorded === 'inserted') {
+        await ctx.api.refundStarPayment(telegramId, payment.telegram_payment_charge_id);
+        await markRefunded(payment.telegram_payment_charge_id);
+        await clearPlusUi(ctx, telegramId);
+        await ctx.reply(ctx.t(checkout === 'off' ? PLUS_TARIFF_OFF : PAY_FAILED_REFUND));
+      }
+
+      return;
+    }
 
     if (parsed.kind === 'donate') {
       await ctx.reply(ctx.t(DONATE_THANKS));

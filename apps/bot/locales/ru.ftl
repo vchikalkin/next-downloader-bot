@@ -39,6 +39,9 @@ stats =
 users =
     .description = Пользователи
 
+tariffs =
+    .description = Тарифы
+
 
 err-invalid-url = ❌ Неверная ссылка. Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 err-invalid-download-urls = 🔍 Не удалось найти файл. Запись удалена или недоступна
@@ -65,11 +68,13 @@ msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube ил�
 
 plus-title = ⭐ <b>Plus</b>
 plus-lead = Ролики до 1080p, Shorts до 720p, 20 минут и 500 МБ
-plus-line-month = ★ 1 месяц: 150 звёзд, продление каждые 30 дней
-plus-line-3 = ★ 3 месяца: 400 звёзд
-plus-line-6 = ★ 6 месяцев: 700 звёзд
-plus-line-year = ★ 1 год: 1100 звёзд
+plus-line-month = ★ 1 месяц: { $price } звёзд, продление каждые 30 дней
+plus-line-3 = ★ 3 месяца: { $price } звёзд
+plus-line-6 = ★ 6 месяцев: { $price } звёзд
+plus-line-year = ★ 1 год: { $price } звёзд
 plus-line-trial = 🎁 Пробные 3 дня
+plus-sales-paused = Оплату сейчас не принимаю
+plus-tariff-off = Этот срок сейчас не продаётся
 
 plus-active = ⭐ <b>Plus</b> активен до { $date }
 plus-activated = ⭐ Plus активирован до { $date }. Отправьте ссылку ещё раз.
@@ -97,10 +102,7 @@ terms-text =
     👤 Подписка личная
     ⭐ Оплата звёздами
 
-    ★ 1 месяц: 150 звёзд, продление каждые 30 дней
-    ★ 3 месяца: 400 звёзд
-    ★ 6 месяцев: 700 звёзд
-    ★ 1 год: 1100 звёзд
+    { $plans }
 
     🎁 Пробные 3 дня
 
@@ -120,10 +122,10 @@ donate-invoice-text = { $amount ->
        *[other] Вы отправляете { $amount } звёзд
     }
 donate-card-button = Российские карты
-period-month = ★ 1 месяц · 150
-period-3 = ★ 3 месяца · 400
-period-6 = ★ 6 месяцев · 700
-period-year = ★ 1 год · 1100
+period-month = ★ 1 месяц · { $price }
+period-3 = ★ 3 месяца · { $price }
+period-6 = ★ 6 месяцев · { $price }
+period-year = ★ 1 год · { $price }
 trial-button = Пробные 3 дня
 terms-button = Условия
 admin-stats =
@@ -165,3 +167,18 @@ admin-users-payment-donate = донат
 admin-users-status-paid = оплачен
 admin-users-status-refunded = возврат
 pay-failed-refund = Оплата прошла, но Plus не включился. Звёзды вернул. Если их нет на балансе, отправьте /paysupport
+admin-tariffs-title = Тарифы Plus
+admin-tariff-name-month = 1 месяц
+admin-tariff-name-3 = 3 месяца
+admin-tariff-name-6 = 6 месяцев
+admin-tariff-name-year = 1 год
+admin-tariff-price = Цена: { $price } ★
+admin-tariff-on = Статус: продаётся
+admin-tariff-off = Статус: выключен
+admin-tariff-list-off = выкл
+admin-tariff-edit = Изменить цену
+admin-tariff-disable = Выключить
+admin-tariff-enable = Включить
+admin-tariff-ask-price = Пришлите цену в звёздах, целое число от 1 до 10000
+admin-tariff-bad-price = Нужно целое число от 1 до 10000
+admin-tariff-confirm-off = Выключить { $name }? Этого срока не будет в /plus

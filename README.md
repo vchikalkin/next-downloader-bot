@@ -34,12 +34,7 @@ Redis caches repeat URLs separately for Free and Plus. There is rate limiting, E
 
 Plus is personal. Pay only with Telegram Stars in a private chat with the bot.
 
-| Period | Price | Billing |
-|--------|--------|---------|
-| 1 month | 150 ★ | renews every 30 days |
-| 3 months | 400 ★ | one payment |
-| 6 months | 700 ★ | one payment |
-| 12 months | 1100 ★ | one payment |
+Default prices: 150 ★ for 1 month with renewal every 30 days, 400 ★ for 3 months, 700 ★ for 6 months, 1100 ★ for 12 months. Longer periods are one payment. The admin can change a price or take a period off sale with `/tariffs`.
 
 `/plus` opens the plans. A 3-day trial is available once per account. `/terms` has the exact limits. `/paysupport` is for payment issues. `/support` is for other help. `/donate` is a voluntary thank-you and does not unlock Plus.
 
@@ -49,7 +44,7 @@ Free downloads stay at 3 minutes, current quality, and 50 MB. Streams are not do
 
 Private chat menu: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-Admin private chat menu also lists `/grant`, `/stats`, and `/users`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. Back returns to the same page.
+Admin private chat menu also lists `/grant`, `/stats`, `/users`, and `/tariffs`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. Back returns to the same page. `/tariffs` opens the four Plus periods. Tap a period to change the price or turn it off. Back returns to the list.
 
 ## Try it
 
@@ -80,7 +75,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) Telegram bot framework
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits, media cache, and the Plus user row
-- PostgreSQL for users, Plus, trial, payments, and admin grants
+- PostgreSQL for users, Plus, trial, payments, admin grants, and Plus tariffs
 - [Zod](https://zod.dev/) for env validation
 - [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram and Pinterest use the same key only after the current download path fails
 - [Pino](https://getpino.io/) logging, optional [Sentry](https://sentry.io/)
@@ -139,7 +134,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `TELEGRAM_API_ROOT` | yes | | API base URL (`https://api.telegram.org` or local Bot API) |
 | `DONATE_LINK` | yes | | CloudTips URL on the donate `RUS Cards` button |
 | `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require` |
-| `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant`, `/stats`, and `/users` |
+| `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant`, `/stats`, `/users`, and `/tariffs` |
 | `MEDIA_DIR` | no | OS temp | Shared folder the local Bot API can read |
 | `TELEGRAM_LOCAL` | no | off | Set to `1` when the Bot API runs with `--local` |
 | `REDIS_PASSWORD` | yes | | Redis password |

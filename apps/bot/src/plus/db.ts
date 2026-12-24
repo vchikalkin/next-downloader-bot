@@ -2,6 +2,7 @@ import pg from 'pg';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { retry } from '@/utils/retry';
+import { defaultPlusPrices } from './catalog';
 
 const { Pool } = pg;
 
@@ -135,6 +136,24 @@ export async function migrate(): Promise<void> {
       plus_until TIMESTAMPTZ NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
+  `);
+  await migrateQuery(`
+    CREATE TABLE IF NOT EXISTS plus_tariffs (
+      period TEXT PRIMARY KEY,
+      stars INTEGER NOT NULL CHECK (stars >= 1 AND stars <= 10000),
+      enabled BOOLEAN NOT NULL DEFAULT true,
+      sort SMALLINT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  await migrateQuery(`
+    INSERT INTO plus_tariffs (period, stars, enabled, sort)
+    VALUES
+      ('1', ${String(defaultPlusPrices['1'])}, true, 1),
+      ('3', ${String(defaultPlusPrices['3'])}, true, 2),
+      ('6', ${String(defaultPlusPrices['6'])}, true, 3),
+      ('12', ${String(defaultPlusPrices['12'])}, true, 4)
+    ON CONFLICT (period) DO NOTHING
   `);
   await migrateQuery('CREATE INDEX IF NOT EXISTS users_plus_until_idx ON users (plus_until)');
   await migrateQuery('CREATE INDEX IF NOT EXISTS payments_created_at_idx ON payments (created_at)');

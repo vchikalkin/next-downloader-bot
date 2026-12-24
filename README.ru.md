@@ -34,12 +34,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 
 Plus личный. Оплата только Telegram Stars в личке с ботом.
 
-| Срок | Цена | Как платят |
-|------|------|------------|
-| 1 месяц | 150 ★ | продление каждые 30 дней |
-| 3 месяца | 400 ★ | разовый платёж |
-| 6 месяцев | 700 ★ | разовый платёж |
-| 12 месяцев | 1100 ★ | разовый платёж |
+Цены по умолчанию: 150 ★ за 1 месяц с продлением каждые 30 дней, 400 ★ за 3 месяца, 700 ★ за 6 месяцев, 1100 ★ за 12 месяцев. Сроки на 3, 6 и 12 месяцев оплачиваются один раз. Админ меняет цену и снимает срок с продажи через `/tariffs`.
 
 `/plus` открывает сроки. Пробные 3 дня один раз на аккаунт. Точные лимиты в `/terms`. Вопросы оплаты: `/paysupport`. Остальная помощь: `/support`. `/donate` — добровольная благодарность, Plus не включает.
 
@@ -49,7 +44,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 
 Меню лички: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-В меню админа ещё есть `/grant`, `/stats` и `/users`. `/grant` добавляет 7 дней Plus и принимает Telegram ID или ответ на пересланное сообщение. `/users` открывает список по страницам. У Plus слева `⭐`. Нажатие на пользователя открывает Plus, пробный период, платежи и выдачи. Назад возвращает на ту же страницу.
+В меню админа ещё есть `/grant`, `/stats`, `/users` и `/tariffs`. `/grant` добавляет 7 дней Plus и принимает Telegram ID или ответ на пересланное сообщение. `/users` открывает список по страницам. У Plus слева `⭐`. Нажатие на пользователя открывает Plus, пробный период, платежи и выдачи. Назад возвращает на ту же страницу. `/tariffs` открывает четыре срока Plus. Нажатие на срок открывает цену и выключатель. Назад возвращает к списку.
 
 ## Попробовать
 
@@ -80,7 +75,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) — фреймворк Telegram-бота
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit, кэш медиа и строка Plus пользователя
-- PostgreSQL — пользователи, Plus, пробный период, платежи и админские выдачи
+- PostgreSQL — пользователи, Plus, пробный период, платежи, админские выдачи и тарифы Plus
 - [Zod](https://zod.dev/) — валидация env
 - [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram и Pinterest берут тот же ключ только после сбоя текущего скачивания
 - [Pino](https://getpino.io/) — логи, опционально [Sentry](https://sentry.io/)
@@ -139,7 +134,7 @@ pnpm start
 | `TELEGRAM_API_ROOT` | да | | Базовый URL API (`https://api.telegram.org` или локальный Bot API) |
 | `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `Российские карты` |
 | `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require` |
-| `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant`, `/stats` и `/users` |
+| `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant`, `/stats`, `/users` и `/tariffs` |
 | `MEDIA_DIR` | нет | temp ОС | Общая папка, которую читает локальный Bot API |
 | `TELEGRAM_LOCAL` | нет | выкл | `1`, если Bot API запущен с `--local` |
 | `REDIS_PASSWORD` | да | | Пароль Redis |
