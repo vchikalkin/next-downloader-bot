@@ -25,7 +25,7 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 |----------|--------|--------|
 | TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
 | Instagram | Reels, posts, IGTV, stories, `/share/` URLs | The bot resolves `/share/` to the post, then uses the usual path. `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
-| YouTube | Videos and Shorts | Free: [saveapi.org](https://saveapi.org/) around 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **3 minutes** and **50 MB**. Plus: videos up to **1080p**, Shorts up to **720p**, **20 minutes**, **500 MB** |
+| YouTube | Videos and Shorts | Free: [saveapi.org](https://saveapi.org/) around 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **3 minutes** and **50 MB**. Plus: videos up to **720p**, **30 minutes**, **500 MB** |
 | Pinterest | Image, carousel, video, and story pins | `/pin/` URLs, country domains, and `pin.it`. Built-in PinResource first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set. Free videos up to **3 minutes** |
 
 Redis caches repeat URLs separately for Free and Plus. There is rate limiting, English and Russian i18n, optional Sentry, PostgreSQL for Plus, and Docker Compose for the bot, Redis, and a local Telegram Bot API.

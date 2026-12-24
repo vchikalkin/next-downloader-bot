@@ -14,8 +14,7 @@ const YOUTUBE_FORMAT = 'bv*+ba/b[height<=360]/b[width<=360]/18/worst';
 const YOUTUBE_FORMAT_SORT = 'res:360';
 // res uses the short side, so vertical videos keep 720/1080. height<=N drops them.
 const YOUTUBE_PLUS_FORMAT = 'bv*+ba/b';
-const YOUTUBE_PLUS_FORMAT_SORT = 'res:1080';
-const YOUTUBE_PLUS_SHORTS_FORMAT_SORT = 'res:720';
+const YOUTUBE_PLUS_FORMAT_SORT = 'res:720';
 const INSTAGRAM_FORMAT =
   'b[height<=720][ext=mp4]/b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b/best';
 const INSTAGRAM_PLUS_FORMAT = 'bv*+ba/b/best';
@@ -99,27 +98,23 @@ function isLiveStatus(value: string): boolean {
 
 export function parseYtDlpProbe(raw: string): {
   duration: number | null;
-  isShort: boolean;
   liveStatus: string;
 } {
-  const [liveStatus = '', durationRaw = '', mediaType = ''] = raw.split(/\r?\n/u);
+  const [liveStatus = '', durationRaw = ''] = raw.split(/\r?\n/u);
   const duration = Number(durationRaw.trim());
 
   return {
     duration: Number.isFinite(duration) ? duration : null,
-    isShort: mediaType.trim().toLowerCase() === 'short',
     liveStatus: liveStatus.trim(),
   };
 }
 
-async function assertUrlDuration(url: string): Promise<boolean> {
+async function assertUrlDuration(url: string): Promise<void> {
   const raw = await runYtDlp([
     '--print',
     'live_status',
     '--print',
     'duration',
-    '--print',
-    'media_type',
     '--force-ipv4',
     '--no-playlist',
     url,
@@ -131,8 +126,6 @@ async function assertUrlDuration(url: string): Promise<boolean> {
   }
 
   assertMaxVideoDuration(probe.duration);
-
-  return probe.isShort;
 }
 
 export async function downloadToFile(url: string, outDir?: string): Promise<string> {
@@ -142,14 +135,13 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
     const isPlus = currentLimits().plan === 'plus';
 
     try {
-      const isShort = await assertUrlDuration(url);
-      const plusSort = isShort ? YOUTUBE_PLUS_SHORTS_FORMAT_SORT : YOUTUBE_PLUS_FORMAT_SORT;
+      await assertUrlDuration(url);
 
       await runYtDlp([
         '-f',
         isPlus ? YOUTUBE_PLUS_FORMAT : YOUTUBE_FORMAT,
         '-S',
-        isPlus ? plusSort : YOUTUBE_FORMAT_SORT,
+        isPlus ? YOUTUBE_PLUS_FORMAT_SORT : YOUTUBE_FORMAT_SORT,
         '--force-ipv4',
         '--no-playlist',
         '--merge-output-format',

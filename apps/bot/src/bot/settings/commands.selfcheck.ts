@@ -38,7 +38,7 @@ assert.deepEqual(
   adminMenuCommands().map((command) => command.command),
   [...publicNames, 'grant', 'stats', 'users', 'tariffs'],
 );
-assert.equal(adminMenuCommands('ru').find((command) => command.command === 'plus')?.description, 'До 20 мин и 500 МБ');
+assert.equal(adminMenuCommands('ru').find((command) => command.command === 'plus')?.description, 'До 30 мин и 500 МБ');
 assert.equal(adminMenuCommands('ru').find((command) => command.command === 'terms')?.description, 'Условия Plus');
 assert.equal(adminMenuCommands('ru').find((command) => command.command === 'grant')?.description, 'Plus на 7 дней');
 assert.equal(adminMenuCommands('ru').find((command) => command.command === 'stats')?.description, 'Статистика');

@@ -28,6 +28,11 @@ await runWithPlan('free', () => {
   assert.equal(plusUnlocksDuration(fourMinutes), true);
   assert.equal(durationReplyKey(fourMinutes), ERR_VIDEO_DURATION_EXCEEDED);
 
+  const twentyFiveMinutes = thrown(1500);
+
+  assert.equal(plusUnlocksDuration(twentyFiveMinutes), true);
+  assert.equal(durationReplyKey(twentyFiveMinutes), ERR_VIDEO_DURATION_EXCEEDED);
+
   const oneHour = thrown(3600);
 
   assert.equal(plusUnlocksDuration(oneHour), false);
@@ -43,10 +48,10 @@ await runWithPlan('free', () => {
 
 await runWithPlan('plus', () => {
   assert.doesNotThrow(() => {
-    assertMaxVideoDuration(1200);
+    assertMaxVideoDuration(1800);
   });
-  assert.equal(plusUnlocksDuration(thrown(1201)), false);
-  assert.equal(durationReplyKey(thrown(1201)), ERR_VIDEO_TOO_LONG);
+  assert.equal(plusUnlocksDuration(thrown(1801)), false);
+  assert.equal(durationReplyKey(thrown(1801)), ERR_VIDEO_TOO_LONG);
   assert.equal(durationReplyKey(thrown(null)), ERR_VIDEO_DURATION_UNKNOWN);
 
   return Promise.resolve();

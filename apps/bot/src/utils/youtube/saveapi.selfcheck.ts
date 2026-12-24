@@ -3,7 +3,7 @@ import { mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { assertUnknownDuration, isSaveApiShort, pickYoutubeQuality } from './saveapi';
+import { assertUnknownDuration, pickYoutubeQuality } from './saveapi';
 
 const max = 50 * 1024 * 1024;
 
@@ -54,7 +54,7 @@ assert.equal(
 );
 
 assert.equal(pickYoutubeQuality([], max), '480p');
-assert.equal(pickYoutubeQuality([], max, true), '1080p');
+assert.equal(pickYoutubeQuality([], max, true), '720p');
 assert.equal(
   pickYoutubeQuality(
     [
@@ -65,7 +65,7 @@ assert.equal(
     500 * 1024 * 1024,
     true,
   ),
-  '1080p',
+  '720p',
 );
 assert.equal(
   pickYoutubeQuality(
@@ -78,27 +78,34 @@ assert.equal(
   ),
   '720p',
 );
-assert.equal(pickYoutubeQuality([], max, true, true), '720p');
-assert.equal(
-  pickYoutubeQuality(
-    [
-      { fileSize: 12_000_000, quality: '720p' },
-      { fileSize: 20_000_000, quality: '1080p' },
-    ],
-    500 * 1024 * 1024,
-    true,
-    true,
-  ),
-  '720p',
-);
 assert.equal(
   pickYoutubeQuality(
     [{ fileSize: 20_000_000, quality: '1080p' }],
     500 * 1024 * 1024,
     true,
-    true,
   ),
   '1080p',
+);
+assert.equal(
+  pickYoutubeQuality(
+    [
+      { fileSize: 8_000_000, quality: '480p' },
+      { fileSize: 20_000_000, quality: '1080p' },
+    ],
+    500 * 1024 * 1024,
+    true,
+  ),
+  '480p',
+);
+assert.throws(
+  () => {
+    return pickYoutubeQuality(
+      [{ fileSize: 90_000_000, quality: '1440p' }],
+      500 * 1024 * 1024,
+      true,
+    );
+  },
+  (error: unknown) => error instanceof Error && error.message.includes('exceeds'),
 );
 assert.equal(
   pickYoutubeQuality(
@@ -109,20 +116,9 @@ assert.equal(
     ],
     max,
     false,
-    true,
   ),
   '480p',
 );
-assert.equal(isSaveApiShort({ is_short: true }, 'https://youtu.be/dQw4w9wgGcQ'), true);
-assert.equal(
-  isSaveApiShort({ is_short: false }, 'https://www.youtube.com/shorts/-CvYxPshV9s'),
-  false,
-);
-assert.equal(
-  isSaveApiShort({}, 'https://www.youtube.com/shorts/-CvYxPshV9s'),
-  true,
-);
-assert.equal(isSaveApiShort({}, 'https://youtu.be/-CvYxPshV9s'), false);
 
 assert.throws(
   () => {

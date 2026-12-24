@@ -16,7 +16,7 @@ start =
     .description = Start the bot
 
 plus =
-    .description = Up to 20 min and 500 MB
+    .description = Up to 30 min and 500 MB
 
 donate =
     .description = Thank the bot
@@ -56,7 +56,7 @@ err-invalid-instagram-response = 🔍 Couldn't get this Instagram post. It may b
 err-invalid-pinterest-response = 🔍 Couldn't get this pin. It may be deleted or unavailable.
 err-video-duration-exceeded = 🚫 This video is too long
 err-video-duration-unknown = 🚫 Couldn't tell how long this video is
-err-video-too-long = 🚫 This video is longer than 20 minutes
+err-video-too-long = 🚫 This video is longer than 30 minutes
 err-file-too-big = 🚫 This file is larger than 50 MB
 err-file-too-big-plus = 🚫 This file is larger than 500 MB
 err-plus-in-private = { $text }
@@ -67,7 +67,7 @@ msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll downloa
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Videos up to 1080p, Shorts up to 720p, 20 minutes, and 500 MB
+plus-lead = YouTube up to 720p, 30 minutes, and 500 MB
 plus-line-month = ★ 1 month: { $price } Stars, renews every 30 days
 plus-line-3 = ★ 3 months: { $price } Stars
 plus-line-6 = ★ 6 months: { $price } Stars
@@ -79,7 +79,7 @@ plus-tariff-off = This period is not for sale right now
 plus-active = ⭐ <b>Plus</b> is active until { $date }
 plus-activated = ⭐ Plus is active until { $date }. Send the link again.
 plus-trial-started = ⭐ Plus is active until { $date }
-plus-button = Increase to 20 min
+plus-button = Increase to 30 min
 plus-size-button = Increase to 500 MB
 plus-terms-confirm = Read /terms before paying
 plus-accept = I accept the terms
@@ -91,7 +91,7 @@ plus-invoice-prepaid = Plus for { $months } months
 terms-text =
     📋 <b>Plus terms</b>
 
-    🎬 Videos up to 1080p, Shorts up to 720p, up to 20 minutes
+    🎬 YouTube up to 720p, up to 30 minutes
     📦 Files up to 500 MB
     🚫 I can't download live streams.
 

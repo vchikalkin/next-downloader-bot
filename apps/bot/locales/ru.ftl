@@ -16,7 +16,7 @@ start =
     .description = Запустить бота
 
 plus =
-    .description = До 20 мин и 500 МБ
+    .description = До 30 мин и 500 МБ
 
 donate =
     .description = Поблагодарить
@@ -56,7 +56,7 @@ err-invalid-instagram-response = 🔍 Не удалось получить эт�
 err-invalid-pinterest-response = 🔍 Не удалось получить этот пин. Он удалён или недоступен
 err-video-duration-exceeded = 🚫 Видео слишком длинное
 err-video-duration-unknown = 🚫 Не удалось узнать длину видео
-err-video-too-long = 🚫 Видео длиннее 20 минут
+err-video-too-long = 🚫 Видео длиннее 30 минут
 err-file-too-big = 🚫 Файл больше 50 МБ
 err-file-too-big-plus = 🚫 Файл больше 500 МБ
 err-plus-in-private = { $text }
@@ -67,7 +67,7 @@ msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или 
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Ролики до 1080p, Shorts до 720p, 20 минут и 500 МБ
+plus-lead = YouTube до 720p, 30 минут и 500 МБ
 plus-line-month = ★ 1 месяц: { $price } звёзд, продление каждые 30 дней
 plus-line-3 = ★ 3 месяца: { $price } звёзд
 plus-line-6 = ★ 6 месяцев: { $price } звёзд
@@ -79,7 +79,7 @@ plus-tariff-off = Этот срок сейчас не продаётся
 plus-active = ⭐ <b>Plus</b> активен до { $date }
 plus-activated = ⭐ Plus активирован до { $date }. Отправьте ссылку ещё раз.
 plus-trial-started = ⭐ Plus активирован до { $date }
-plus-button = Увеличить до 20 мин
+plus-button = Увеличить до 30 мин
 plus-size-button = Увеличить до 500 МБ
 plus-terms-confirm = Перед оплатой откройте /terms
 plus-accept = Принимаю условия
@@ -95,7 +95,7 @@ plus-invoice-prepaid = { $months ->
 terms-text =
     📋 <b>Условия Plus</b>
 
-    🎬 Ролики до 1080p, Shorts до 720p, до 20 минут
+    🎬 YouTube до 720p, до 30 минут
     📦 Файл до 500 МБ
     🚫 Прямые эфиры не скачиваю
 

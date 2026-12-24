@@ -8,7 +8,7 @@ export function mediaCacheKeys(url: string, plan = currentLimits().plan) {
   return {
     caption: `caption:${plan}:${id}`,
     photos: `photos:${plan}:${id}`,
-    // Plus Shorts moved from 1080p to 720p; old file_id keys must miss.
-    video: plan === 'plus' ? `video:plus:s720:${id}` : `video:${plan}:${id}`,
+    // Plus videos moved from 1080p to 720p; old file_id keys must miss.
+    video: plan === 'plus' ? `video:plus:720:${id}` : `video:${plan}:${id}`,
   };
 }
