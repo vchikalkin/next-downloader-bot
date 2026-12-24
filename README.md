@@ -133,7 +133,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `BOT_TOKEN` | yes | | Token from @BotFather |
 | `TELEGRAM_API_ROOT` | yes | | API base URL (`https://api.telegram.org` or local Bot API) |
 | `DONATE_LINK` | yes | | CloudTips URL on the donate `RUS Cards` button |
-| `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require` |
+| `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require`. Compose mounts `certs/ca.pem` and sets `NODE_EXTRA_CA_CERTS` |
 | `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant`, `/stats`, `/users`, and `/tariffs` |
 | `MEDIA_DIR` | no | OS temp | Shared folder the local Bot API can read |
 | `TELEGRAM_LOCAL` | no | off | Set to `1` when the Bot API runs with `--local` |
@@ -157,7 +157,7 @@ Local / self-host stack (builds the bot image):
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. CI on `master` builds and pushes to Docker Hub via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploy runs only when you start that workflow from Actions on `master`.
+Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. Put the Aiven project CA at `certs/ca.pem` next to that compose file. CI on `master` builds and pushes to Docker Hub via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploy runs only when you start that workflow from Actions on `master`.
 
 ## Project layout
 

@@ -27,12 +27,14 @@ services:
       - .env
     environment:
       MEDIA_DIR: /media
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
       TELEGRAM_LOCAL: '1'
     depends_on:
       - redis
       - telegram-bot-api
     volumes:
       - media-data:/media
+      - ./certs/ca.pem:/certs/ca.pem:ro
 
   telegram-bot-api:
     image: aiogram/telegram-bot-api:10.5

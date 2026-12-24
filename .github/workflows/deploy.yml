@@ -93,7 +93,7 @@ jobs:
 
       - name: Ensure next-downloader-bot directory exists on VPS
         run: |
-          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p /home/${{ secrets.VPS_USER }}/next-downloader-bot"
+          ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p /home/${{ secrets.VPS_USER }}/next-downloader-bot/certs"
 
       - name: Require SaveAPI key
         env:
@@ -156,6 +156,8 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_rsa -p ${{ secrets.VPS_PORT }} -o StrictHostKeyChecking=yes ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
             cd /home/${{ secrets.VPS_USER }}/next-downloader-bot && \
+            test -f certs/ca.pem && test -s certs/ca.pem || { echo "certs/ca.pem is missing or empty"; exit 1; } && \
+            chmod 644 certs/ca.pem && \
             echo '${{ secrets.DOCKERHUB_TOKEN }}' | sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin && \
             sudo docker compose pull && \
             sudo docker compose down && \

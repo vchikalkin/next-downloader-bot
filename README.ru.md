@@ -133,7 +133,7 @@ pnpm start
 | `BOT_TOKEN` | да | | Токен от @BotFather |
 | `TELEGRAM_API_ROOT` | да | | Базовый URL API (`https://api.telegram.org` или локальный Bot API) |
 | `DONATE_LINK` | да | | Ссылка CloudTips на кнопке `Российские карты` |
-| `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require` |
+| `DATABASE_URL` | да | | URL Aiven PostgreSQL. Оставь `sslmode=require`. Compose монтирует `certs/ca.pem` и ставит `NODE_EXTRA_CA_CERTS` |
 | `ADMIN_TELEGRAM_ID` | да | | Telegram ID для `/grant`, `/stats`, `/users` и `/tariffs` |
 | `MEDIA_DIR` | нет | temp ОС | Общая папка, которую читает локальный Bot API |
 | `TELEGRAM_LOCAL` | нет | выкл | `1`, если Bot API запущен с `--local` |
@@ -157,7 +157,7 @@ pnpm start
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Продакшен-compose (`docker-compose.yml`) тянет `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` и поднимает Redis, бота и Telegram Bot API. CI на `master` собирает образ и пушит в Docker Hub через [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Деплой идёт только когда ты запускаешь этот workflow из Actions на `master`.
+Продакшен-compose (`docker-compose.yml`) тянет `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` и поднимает Redis, бота и Telegram Bot API. Положи CA проекта Aiven в `certs/ca.pem` рядом с этим compose. CI на `master` собирает образ и пушит в Docker Hub через [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Деплой идёт только когда ты запускаешь этот workflow из Actions на `master`.
 
 ## Структура проекта
 
