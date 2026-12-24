@@ -25,10 +25,26 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 |----------|--------|--------|
 | TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
 | Instagram | Reels, posts, IGTV, stories, `/share/` URLs | The bot resolves `/share/` to the post, then uses the usual path. `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
-| YouTube | Videos and Shorts | [saveapi.org](https://saveapi.org/) at 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **180 seconds** |
-| Pinterest | Image, carousel, video, and story pins | `/pin/` URLs, country domains, and `pin.it`. Built-in PinResource first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set. Videos up to **180 seconds** |
+| YouTube | Videos and Shorts | Free: [saveapi.org](https://saveapi.org/) around 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **3 minutes** and **50 MB**. Plus: videos up to **1080p**, Shorts up to **720p**, **20 minutes**, **500 MB** |
+| Pinterest | Image, carousel, video, and story pins | `/pin/` URLs, country domains, and `pin.it`. Built-in PinResource first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set. Free videos up to **3 minutes** |
 
-Redis caches repeat URLs. There is rate limiting, English and Russian i18n, optional Sentry, and Docker Compose for the bot, Redis, and a local Telegram Bot API.
+Redis caches repeat URLs separately for Free and Plus. There is rate limiting, English and Russian i18n, optional Sentry, PostgreSQL for Plus, and Docker Compose for the bot, Redis, and a local Telegram Bot API.
+
+## Plus
+
+Plus is personal. Pay only with Telegram Stars in a private chat with the bot.
+
+Default prices: 150 ★ for 1 month with renewal every 30 days, 400 ★ for 3 months, 700 ★ for 6 months, 1100 ★ for 12 months. Longer periods are one payment. The admin can change a price or take a period off sale with `/tariffs`.
+
+`/plus` opens the plans. A 3-day trial is available once per account. `/terms` has the exact limits. `/paysupport` is for payment issues. `/support` is for other help. `/donate` is a voluntary thank-you and does not unlock Plus.
+
+Free downloads stay at 3 minutes, current quality, and 50 MB. Streams are not downloaded.
+
+## Commands
+
+Private chat menu: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
+
+Admin private chat menu also lists `/grant`, `/stats`, `/users`, and `/tariffs`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. The ID sits on its own line and copies with one tap. `Plus for 7 days` grants Plus from that card. Back returns to the same page. `/tariffs` opens the four Plus periods. Tap a period to change the price or turn it off. Back returns to the list.
 
 ## Try it
 
@@ -46,7 +62,7 @@ Add the bot to a group or a forum (topics). Same rules in both.
 
 To see every link, turn off Group Privacy in [@BotFather](https://t.me/BotFather) or make the bot an admin. Otherwise Telegram only sends it @mentions and replies to its own messages.
 
-If the bot is an admin with **Delete messages**, it removes the original link (and your @mention message, when you used one) and posts the media with a short credit: `by @user from TikTok` / `Прислал @user из TikTok`. That is the usual setup for groups and topics.
+If the bot is an admin with **Delete messages**, it removes the original link (and your @mention message, when you used one) and posts the media with a short credit: `by @user from TikTok` / `Прислал @user из TikTok`. If that author has Plus, the credit starts with `⭐`. That is the usual setup for groups and topics.
 
 Without delete rights, it replies to the link and leaves the message in place. There is no credit line on the media, and platform post text is private-chat only.
 
@@ -58,7 +74,8 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 
 - [TypeScript](https://www.typescriptlang.org/) monorepo ([Turborepo](https://turbo.build/) + [pnpm](https://pnpm.io/))
 - [grammY](https://grammy.dev/) Telegram bot framework
-- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits and media cache
+- [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits, media cache, and the Plus user row
+- PostgreSQL for users, Plus, trial, payments, admin grants, and Plus tariffs
 - [Zod](https://zod.dev/) for env validation
 - [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram and Pinterest use the same key only after the current download path fails
 - [Pino](https://getpino.io/) logging, optional [Sentry](https://sentry.io/)
@@ -68,6 +85,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 - Node.js >= 18
 - pnpm 9.15.9 (see `packageManager` in root `package.json`)
 - Redis
+- PostgreSQL
 - Telegram bot token from [@BotFather](https://t.me/BotFather)
 - For YouTube outside Docker: `yt-dlp` on `PATH` (or set `YTDLP_PATH`)
 
@@ -85,6 +103,8 @@ Create `.env` in the repo root (the dev script also loads `.env.local`):
 BOT_TOKEN=
 TELEGRAM_API_ROOT=https://api.telegram.org
 DONATE_LINK=https://example.com
+DATABASE_URL=postgres://user:pass@localhost:5432/bot
+ADMIN_TELEGRAM_ID=
 
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -112,7 +132,11 @@ Other scripts: `pnpm lint`, `pnpm format`.
 |----------|----------|---------|-------------|
 | `BOT_TOKEN` | yes | | Token from @BotFather |
 | `TELEGRAM_API_ROOT` | yes | | API base URL (`https://api.telegram.org` or local Bot API) |
-| `DONATE_LINK` | yes | | Shown in bot description / donate text |
+| `DONATE_LINK` | yes | | CloudTips URL on the donate `RUS Cards` button |
+| `DATABASE_URL` | yes | | Aiven PostgreSQL URL. Keep `sslmode=require`. Compose mounts `certs/ca.pem` and sets `NODE_EXTRA_CA_CERTS` |
+| `ADMIN_TELEGRAM_ID` | yes | | Telegram ID that can `/grant`, `/stats`, `/users`, and `/tariffs` |
+| `MEDIA_DIR` | no | OS temp | Shared folder the local Bot API can read |
+| `TELEGRAM_LOCAL` | no | off | Set to `1` when the Bot API runs with `--local` |
 | `REDIS_PASSWORD` | yes | | Redis password |
 | `REDIS_HOST` | no | `redis` | Redis host |
 | `REDIS_PORT` | no | `6379` | Redis port |
@@ -133,7 +157,7 @@ Local / self-host stack (builds the bot image):
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. CI on `master` builds, pushes to Docker Hub, and deploys via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+Production compose (`docker-compose.yml`) pulls `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` and runs Redis, the bot, and Telegram Bot API. Put the Aiven project CA at `certs/ca.pem` next to that compose file. CI on `master` builds and pushes to Docker Hub via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploy runs only when you start that workflow from Actions on `master`.
 
 ## Project layout
 
@@ -147,7 +171,9 @@ docker-compose.yml        production stack
 docker-compose.dev.yml    local build + ports for Redis / Bot API
 ```
 
-Download flow: validate URL → detect platform → Redis cache hit or fetch → send media → cache file ids for the next request with the same URL.
+Download flow: validate URL → detect platform → Redis cache hit or fetch → send media → cache file ids for the next request with the same URL and the same plan.
+
+Daily dump: `DATABASE_URL=... scripts/backup-postgres.sh`. Keep dumps off the bot VPS disk if you can. If PostgreSQL is briefly down, the bot answers with the generic error, sends the real error to Sentry, and does not drop a file it already sent.
 
 ## Internationalization
 

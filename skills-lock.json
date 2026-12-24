@@ -28,6 +28,20 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "copy-editing": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "f419f842fb99de48fbc60d5b0105608c44e1f5a0cd7bff6e13785055bc1a4c30",
+      "skillPath": "skills/copy-editing/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "copywriting": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "2446a866518cae9503a96bb691c7233521bb99d0fc54b33a18d8bd8c4555609b",
+      "skillPath": "skills/copywriting/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "deslop": {
       "commit": "dc596cc050ee187d0a3d67360e764e4c8238f543",
       "computedHash": "104e1041830c5ad58da3805289a77dbba4eee7dd96d4547b3eaeecbd761618d8",
@@ -89,6 +103,27 @@
       "source": "JuliusBrussee/caveman",
       "sourceType": "github"
     },
+    "marketing-psychology": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "9542dca644cf683b8d171b962054679a51b2e740bfad0692c2edcfd85d129c9c",
+      "skillPath": "skills/marketing-psychology/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "onboarding": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "636870109a5d02e639511650b36cfd78a930d95a29665d7bcb3d6415ce7edfef",
+      "skillPath": "skills/onboarding/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "paywalls": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "43b19f7b8ccc79b7566cebc75c96fbe8d74de5c1e183c9b6884e6e5741d2ef0e",
+      "skillPath": "skills/paywalls/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "ponytail": {
       "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
       "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
@@ -108,6 +143,13 @@
       "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
       "skillPath": "skills/ponytail-review/SKILL.md",
       "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "product-marketing": {
+      "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+      "computedHash": "c1106720e3d801e9b731110ef22e7b1b055f65a4de32136762683307a74707bc",
+      "skillPath": "skills/product-marketing/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
     "prototype": {

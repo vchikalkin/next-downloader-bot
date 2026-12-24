@@ -1,8 +1,9 @@
 import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { ERR_INVALID_PINTEREST_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { browserUserAgent, downloadToTempFile } from './extract';
+import { ERR_INVALID_PINTEREST_RESPONSE } from '@/constants/i18n';
+import { browserUserAgent, downloadFirstFitting } from './extract';
 import { parseInstagramSaveApiMedia } from './instagram-saveapi';
+import { isProductLimitError } from './product-limit';
 import { pinterestSaveApiAttempts, saveApiJson } from './saveapi';
 import { assertMaxVideoDuration, probeDurationSeconds } from './video-duration';
 
@@ -11,7 +12,7 @@ export function shouldFallbackPinterestToSaveApi(error: unknown, hasSaveApiKey: 
     return false;
   }
 
-  return !(error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED);
+  return !isProductLimitError(error);
 }
 
 export async function downloadPinterestViaSaveApi(url: string): Promise<{
@@ -28,11 +29,9 @@ export async function downloadPinterestViaSaveApi(url: string): Promise<{
       assertMaxVideoDuration(media.durationSeconds);
     }
 
-    const filePath = await downloadToTempFile(
-      {
-        headers: { 'user-agent': browserUserAgent() },
-        url: media.videoUrl,
-      },
+    const filePath = await downloadFirstFitting(
+      media.videoUrls,
+      { 'user-agent': browserUserAgent() },
       'mp4',
       pinterestSaveApiAttempts,
     );

@@ -4,6 +4,7 @@
 **/.env
 **/.env.*
 **/cookies.txt
+**/*.pem
 **/node_modules
 **/dist
 CODE-AUDIT.md

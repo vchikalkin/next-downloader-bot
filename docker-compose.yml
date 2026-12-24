@@ -29,9 +29,16 @@ services:
     restart: always
     env_file:
       - .env
+    environment:
+      MEDIA_DIR: /media
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+      TELEGRAM_LOCAL: '1'
     depends_on:
       - redis
       - telegram-bot-api
+    volumes:
+      - media-data:/media
+      - ./certs/ca.pem:/certs/ca.pem:ro
     deploy:
       resources:
         limits:
@@ -43,8 +50,11 @@ services:
     restart: always
     env_file:
       - .env
+    environment:
+      TELEGRAM_LOCAL: '1'
     volumes:
       - telegram-bot-api-data:/var/lib/telegram-bot-api
+      - media-data:/media
     deploy:
       resources:
         limits:
@@ -54,3 +64,4 @@ services:
 volumes:
   telegram-bot-api-data:
   redis-data:
+  media-data:

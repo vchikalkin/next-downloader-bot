@@ -13,7 +13,17 @@ const declaredTooBig = new Response(Buffer.from('tiny'), {
   headers: { 'content-length': '100' },
 });
 
-await assert.rejects(() => readResponseBuffer(declaredTooBig, 50), /exceeds/u);
+await assert.rejects(
+  () => readResponseBuffer(declaredTooBig, 50),
+  (error: unknown) => {
+    return (
+      error instanceof Error &&
+      error.message.includes('exceeds') &&
+      'fileBytes' in error &&
+      error.fileBytes === 100
+    );
+  },
+);
 
 const streamedTooBig = new Response(Buffer.alloc(80));
 

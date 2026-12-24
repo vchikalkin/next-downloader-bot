@@ -1,14 +1,15 @@
 import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import * as sentry from '@sentry/node';
-import { ERR_INVALID_PINTEREST_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { ERR_INVALID_PINTEREST_RESPONSE } from '@/constants/i18n';
+import { currentLimits } from '@/plus/plan-context';
 import {
   asNumber,
   asString,
   asUrl,
   browserUserAgent,
   createNet,
-  downloadToTempFile,
+  downloadFirstFitting,
   isRecord,
   navigationHeaders,
   type Net,
@@ -18,10 +19,15 @@ import {
   downloadPinterestViaSaveApi,
   shouldFallbackPinterestToSaveApi,
 } from './pinterest-saveapi';
+import { isProductLimitError } from './product-limit';
 import { saveApiKey } from './saveapi';
 import { assertMaxVideoDuration, probeDurationSeconds } from './video-duration';
 
 const PREFERRED_WIDTH = 720;
+
+function preferredWidth(): number | null {
+  return currentLimits().plan === 'plus' ? null : PREFERRED_WIDTH;
+}
 const PINTEREST_ATTEMPTS = 1;
 const PINTEREST_HOPS = 5;
 const pinIdRe = /\/pin\/(?:[^/]+--)?(\d+)/u;
@@ -39,6 +45,7 @@ export interface PinterestPinMedia {
   durationSeconds: number | null;
   images: string[];
   videoUrl: string | null;
+  videoUrls: string[];
 }
 
 interface VideoCandidate {
@@ -194,16 +201,63 @@ function pickVideo(candidates: VideoCandidate[]): VideoCandidate | null {
 
     const bestWidth = best?.width ?? null;
 
+    const target = preferredWidth();
+
+    if (target === null) {
+      if (bestWidth === null || bestWidth <= 0 || candidate.width > bestWidth) {
+        best = candidate;
+      }
+
+      continue;
+    }
+
     if (
       bestWidth === null ||
       bestWidth <= 0 ||
-      Math.abs(candidate.width - PREFERRED_WIDTH) < Math.abs(bestWidth - PREFERRED_WIDTH)
+      Math.abs(candidate.width - target) < Math.abs(bestWidth - target)
     ) {
       best = candidate;
     }
   }
 
   return best;
+}
+
+function rankedVideoUrls(candidates: VideoCandidate[]): string[] {
+  const picked = pickVideo(candidates);
+
+  if (!picked) {
+    return [];
+  }
+
+  if (currentLimits().plan !== 'plus') {
+    return [picked.url];
+  }
+
+  const full = candidates.filter((candidate) => !/_t\d+\.mp4(?:$|\?)/iu.test(candidate.url));
+  const pool = full.length > 0 ? full : candidates;
+  const ranked: VideoCandidate[] = [];
+
+  for (const candidate of pool) {
+    const width = candidate.width ?? 0;
+    const index = ranked.findIndex((current) => (current.width ?? 0) < width);
+
+    if (index === -1) {
+      ranked.push(candidate);
+    } else {
+      ranked.splice(index, 0, candidate);
+    }
+  }
+
+  const urls: string[] = [];
+
+  for (const candidate of ranked) {
+    if (!urls.includes(candidate.url)) {
+      urls.push(candidate.url);
+    }
+  }
+
+  return urls;
 }
 
 function storyBlocks(data: Json): Json[] {
@@ -275,6 +329,7 @@ export function parsePinterestPinMedia(data: Json): PinterestPinMedia {
       durationSeconds: picked.durationSeconds,
       images: [],
       videoUrl: picked.url,
+      videoUrls: rankedVideoUrls(videos),
     };
   }
 
@@ -285,6 +340,7 @@ export function parsePinterestPinMedia(data: Json): PinterestPinMedia {
       durationSeconds: null,
       images: [],
       videoUrl: null,
+      videoUrls: [],
     };
   }
 
@@ -327,6 +383,7 @@ export function parsePinterestPinMedia(data: Json): PinterestPinMedia {
     durationSeconds: null,
     images,
     videoUrl: null,
+    videoUrls: [],
   };
 }
 
@@ -419,11 +476,9 @@ async function downloadPinterestPin(url: string): Promise<PinterestDownloadResul
       assertMaxVideoDuration(media.durationSeconds);
     }
 
-    const filePath = await downloadToTempFile(
-      {
-        headers: { 'user-agent': browserUserAgent() },
-        url: media.videoUrl,
-      },
+    const filePath = await downloadFirstFitting(
+      media.videoUrls,
+      { 'user-agent': browserUserAgent() },
       'mp4',
       PINTEREST_ATTEMPTS,
     );
@@ -447,9 +502,6 @@ async function downloadPinterestPin(url: string): Promise<PinterestDownloadResul
   return { caption: media.caption, images: media.images };
 }
 
-function isDurationLimit(error: unknown): boolean {
-  return error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED;
-}
 
 export async function getPinterestDownloadUrl(url: string): Promise<PinterestDownloadResult> {
   try {
@@ -469,7 +521,7 @@ export async function getPinterestDownloadUrl(url: string): Promise<PinterestDow
     try {
       return await downloadPinterestViaSaveApi(url);
     } catch (saveApiError) {
-      if (isDurationLimit(saveApiError)) {
+      if (isProductLimitError(saveApiError)) {
         throw saveApiError;
       }
 

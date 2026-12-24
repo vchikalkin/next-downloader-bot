@@ -8,11 +8,13 @@ import {
   type RequestInfo,
   type RequestInit as UndiciRequestInit,
 } from 'undici';
-import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
+import { PLUS_DOWNLOAD_TIMEOUT_MS } from '@/constants/limits';
+import { currentLimits } from '@/plus/plan-context';
+import { sizeLimitError } from '../product-limit';
 import { assertPublicHttpUrl } from './public-url';
 
 const agent = new Agent({
-  bodyTimeout: 120_000,
+  bodyTimeout: PLUS_DOWNLOAD_TIMEOUT_MS,
   connectTimeout: 30_000,
   headersTimeout: 60_000,
   connect: {
@@ -100,18 +102,14 @@ export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): 
   return fetchPublic(input, init, agent);
 }
 
-function sizeLimitError(): Error {
-  return new Error(`download failed: exceeds ${String(MAX_DOWNLOAD_BYTES)} bytes`);
-}
-
 export async function readResponseBuffer(
   response: Response,
-  maxBytes = MAX_DOWNLOAD_BYTES,
+  maxBytes = currentLimits().maxBytes,
 ): Promise<Buffer> {
   const contentLength = Number(response.headers.get('content-length'));
 
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+    throw sizeLimitError(maxBytes, contentLength);
   }
 
   if (!response.body) {
@@ -127,7 +125,7 @@ export async function readResponseBuffer(
     bytes = bytes + buffer.length;
 
     if (bytes > maxBytes) {
-      throw new Error(`download failed: exceeds ${String(maxBytes)} bytes`);
+      throw sizeLimitError(maxBytes);
     }
 
     chunks.push(buffer);
@@ -166,10 +164,11 @@ export async function downloadUrlToFile(
       throw new Error('download failed: empty body');
     }
 
+    const { maxBytes } = currentLimits();
     const contentLength = Number(fetchResponse.headers.get('content-length'));
 
-    if (Number.isFinite(contentLength) && contentLength > MAX_DOWNLOAD_BYTES) {
-      throw sizeLimitError();
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      throw sizeLimitError(maxBytes, contentLength);
     }
 
     let bytes = 0;
@@ -177,8 +176,8 @@ export async function downloadUrlToFile(
       transform(chunk: Buffer, encoding, callback) {
         bytes = bytes + chunk.length;
 
-        if (bytes > MAX_DOWNLOAD_BYTES) {
-          callback(sizeLimitError());
+        if (bytes > maxBytes) {
+          callback(sizeLimitError(maxBytes));
 
           return;
         }
