@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { runWithPlan } from '@/plus/plan-context';
 import {
   parseInstagramSaveApiMedia,
   shouldFallbackInstagramToSaveApi,
@@ -15,7 +16,7 @@ assert.equal(shouldFallbackInstagramToSaveApi(new Error('download timed out'), t
 assert.equal(shouldFallbackInstagramToSaveApi(new Error('fetch failed'), true), true);
 assert.equal(shouldFallbackInstagramToSaveApi(new Error(ERR_VIDEO_DURATION_EXCEEDED), true), false);
 assert.equal(
-  shouldFallbackInstagramToSaveApi(new Error('download failed: exceeds 52428800 bytes'), true),
+  shouldFallbackInstagramToSaveApi(new Error('download failed: exceeds 50 bytes'), true),
   false,
 );
 assert.equal(shouldFallbackInstagramToSaveApi(new Error('saveapi duration unknown'), true), false);
@@ -43,6 +44,26 @@ const ranked = parseInstagramSaveApiMedia({
 });
 
 assert.equal(ranked.videoUrl, 'https://cdn.example/720.mp4');
+assert.deepEqual(ranked.videoUrls, ['https://cdn.example/720.mp4']);
+
+const plusRanked = await runWithPlan('plus', () => {
+  return Promise.resolve(
+    parseInstagramSaveApiMedia({
+      medias: [
+        { type: 'video', url: 'https://cdn.example/480.mp4', width: 480 },
+        { type: 'video', url: 'https://cdn.example/720.mp4', width: 720 },
+        { type: 'video', url: 'https://cdn.example/1080.mp4', width: 1080 },
+      ],
+    }),
+  );
+});
+
+assert.equal(plusRanked.videoUrl, 'https://cdn.example/1080.mp4');
+assert.deepEqual(plusRanked.videoUrls, [
+  'https://cdn.example/1080.mp4',
+  'https://cdn.example/720.mp4',
+  'https://cdn.example/480.mp4',
+]);
 
 const album = parseInstagramSaveApiMedia({
   medias: [

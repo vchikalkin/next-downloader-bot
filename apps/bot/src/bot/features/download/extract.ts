@@ -1,8 +1,8 @@
 import type { MessageEntity } from '@grammyjs/types';
-import { instagramUrlRegex, tiktokUrlRegex, youtubeUrlRegex } from '@/constants/regex';
+import { instagramUrlRegex, pinterestUrlRegex, tiktokUrlRegex, youtubeUrlRegex } from '@/constants/regex';
 import { isSupportedMediaUrl } from '@/utils/urls';
 
-const urlPatterns = [tiktokUrlRegex, instagramUrlRegex, youtubeUrlRegex];
+const urlPatterns = [tiktokUrlRegex, instagramUrlRegex, youtubeUrlRegex, pinterestUrlRegex];
 
 export interface DownloadableLink {
   url: string;
@@ -22,12 +22,94 @@ export function linksFromMessage(message: MessageLike) {
   );
 }
 
-export function linkBase(url: string) {
-  return (url.split('?')[0] ?? url).replace(/\/+$/u, '');
+function parseMediaUrl(url: string): URL | null {
+  try {
+    return new URL(url.includes('://') ? url : `https://${url}`);
+  } catch {
+    return null;
+  }
+}
+
+function hostOf(parsed: URL): string {
+  return parsed.hostname.replace(/^www\./u, '').toLowerCase();
+}
+
+/** Stable id for cache and in-message dedup. Falls back to host+path+query. */
+export function mediaIdentity(url: string): string {
+  const parsed = parseMediaUrl(url);
+
+  if (!parsed) {
+    return url;
+  }
+
+  const host = hostOf(parsed);
+  const parts = parsed.pathname.split('/').filter(Boolean);
+
+  if (host === 'youtu.be' || host.endsWith('youtube.com')) {
+    const fromQuery = parsed.searchParams.get('v');
+    let fromPath: string | undefined;
+
+    if (host === 'youtu.be') {
+      fromPath = parts[0];
+    } else if (['shorts', 'embed', 'v', 'live'].includes(parts[0] ?? '')) {
+      fromPath = parts[1];
+    }
+
+    const id = fromQuery && /^[\w-]{11}$/u.test(fromQuery) ? fromQuery : fromPath;
+
+    if (id && /^[\w-]{11}$/u.test(id)) {
+      return `youtube:${id}`;
+    }
+  }
+
+  if (host.endsWith('instagram.com')) {
+    if (parts[0] === 'stories') {
+      const storyId = parts.at(-1);
+
+      if (storyId && /^\d+$/u.test(storyId)) {
+        return `instagram:story:${storyId}`;
+      }
+    }
+
+    // Keep /share/ URLs on host+path. The share token is not the post shortcode.
+    if (parts[0] !== 'share') {
+      const kindIndex = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
+      const code = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
+
+      if (code) {
+        return `instagram:${code}`;
+      }
+    }
+  }
+
+  if (/(?:^|\.)pinterest\.[a-z.]+$/u.test(host)) {
+    const pinId = parsed.pathname.match(/\/pin\/(?:[^/]+--)?(\d+)/u)?.[1];
+
+    if (pinId) {
+      return `pinterest:${pinId}`;
+    }
+  }
+
+  if (host.endsWith('tiktok.com')) {
+    const kindIndex = parts.findIndex((part) => ['video', 'photo', 'v'].includes(part));
+    const id = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
+
+    if (id && /^\d+$/u.test(id)) {
+      return `tiktok:${id}`;
+    }
+
+    const slug = parts.at(-1);
+
+    if (slug) {
+      return `tiktok:${host}:${slug}`;
+    }
+  }
+
+  return `${host}${parsed.pathname.replace(/\/+$/u, '')}${parsed.search}`;
 }
 
 function sameLink(left: string, right: string) {
-  return linkBase(left) === linkBase(right);
+  return mediaIdentity(left) === mediaIdentity(right);
 }
 
 function withGlobalFlag(regex: RegExp): RegExp {

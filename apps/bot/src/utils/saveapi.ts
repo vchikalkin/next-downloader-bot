@@ -7,6 +7,8 @@ const saveApiNet = createNet(undefined, saveApiJsonTimeoutMs);
 
 /** Instagram is a fallback: one paid resolve, then stop. */
 export const instagramSaveApiAttempts = 1;
+/** Pinterest is a fallback: one paid resolve, then stop. */
+export const pinterestSaveApiAttempts = 1;
 /** YouTube SaveAPI: one attempt, then yt-dlp. */
 export const youtubeSaveApiAttempts = 1;
 
@@ -23,7 +25,7 @@ function retryAfterMs(response: Response, attempt: number): number {
   const retryAfter = Number(response.headers.get('retry-after'));
 
   if (Number.isFinite(retryAfter) && retryAfter >= 0) {
-    return retryAfter * 1000;
+    return Math.min(retryAfter * 1000, 10_000);
   }
 
   return Math.min(500 * 2 ** (attempt - 1), 10_000);

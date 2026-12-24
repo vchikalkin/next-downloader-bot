@@ -5,6 +5,8 @@ services:
     env_file:
       - .env
     command: ['redis-server', '--requirepass', '${REDIS_PASSWORD}']
+    environment:
+      REDISCLI_AUTH: '${REDIS_PASSWORD}'
     volumes:
       - redis-data:/data
     deploy:
@@ -27,12 +29,16 @@ services:
     restart: always
     env_file:
       - .env
-    volumes:
-      # Host file persists across deploys; used by Instagram (empty → public-only)
-      - ./cookies.txt:/cookies.txt:ro
+    environment:
+      MEDIA_DIR: /media
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+      TELEGRAM_LOCAL: '1'
     depends_on:
       - redis
       - telegram-bot-api
+    volumes:
+      - media-data:/media
+      - ./certs/ca.pem:/certs/ca.pem:ro
     deploy:
       resources:
         limits:
@@ -40,12 +46,15 @@ services:
           memory: 512M
 
   telegram-bot-api:
-    image: aiogram/telegram-bot-api:latest
+    image: aiogram/telegram-bot-api:10.5
     restart: always
     env_file:
       - .env
+    environment:
+      TELEGRAM_LOCAL: '1'
     volumes:
       - telegram-bot-api-data:/var/lib/telegram-bot-api
+      - media-data:/media
     deploy:
       resources:
         limits:
@@ -55,3 +64,4 @@ services:
 volumes:
   telegram-bot-api-data:
   redis-data:
+  media-data:

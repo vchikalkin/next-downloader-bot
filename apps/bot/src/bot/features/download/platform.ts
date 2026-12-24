@@ -1,6 +1,12 @@
 import { getInstagramDownloadUrl } from '@/utils/instagram';
+import { getPinterestDownloadUrl } from '@/utils/pinterest';
 import { getTiktokDownloadUrl } from '@/utils/tiktok';
-import { validateInstagramUrl, validateTikTokUrl, validateYoutubeUrl } from '@/utils/urls';
+import {
+  validateInstagramUrl,
+  validatePinterestUrl,
+  validateTikTokUrl,
+  validateYoutubeUrl,
+} from '@/utils/urls';
 import { getYoutubeDownloadUrl } from '@/utils/youtube';
 
 export interface DownloadResult {
@@ -9,7 +15,7 @@ export interface DownloadResult {
   videoFilePath?: string;
 }
 
-export type Platform = 'instagram' | 'tiktok' | 'youtube';
+export type Platform = 'instagram' | 'pinterest' | 'tiktok' | 'youtube';
 
 export function detectPlatform(url: string): null | Platform {
   if (validateTikTokUrl(url)) {
@@ -22,6 +28,10 @@ export function detectPlatform(url: string): null | Platform {
 
   if (validateYoutubeUrl(url)) {
     return 'youtube';
+  }
+
+  if (validatePinterestUrl(url)) {
+    return 'pinterest';
   }
 
   return null;
@@ -41,6 +51,16 @@ export async function fetchDownload(url: string, platform: Platform): Promise<Do
 
     case 'tiktok': {
       const result = await getTiktokDownloadUrl(url);
+
+      return {
+        caption: result.caption,
+        imagesUrls: result.images,
+        videoFilePath: result.filePath,
+      };
+    }
+
+    case 'pinterest': {
+      const result = await getPinterestDownloadUrl(url);
 
       return {
         caption: result.caption,

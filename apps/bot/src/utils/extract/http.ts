@@ -8,10 +8,13 @@ import {
   type RequestInfo,
   type RequestInit as UndiciRequestInit,
 } from 'undici';
-import { MAX_DOWNLOAD_BYTES } from '@/constants/limits';
+import { PLUS_DOWNLOAD_TIMEOUT_MS } from '@/constants/limits';
+import { currentLimits } from '@/plus/plan-context';
+import { sizeLimitError } from '../product-limit';
+import { assertPublicHttpUrl } from './public-url';
 
 const agent = new Agent({
-  bodyTimeout: 120_000,
+  bodyTimeout: PLUS_DOWNLOAD_TIMEOUT_MS,
   connectTimeout: 30_000,
   headersTimeout: 60_000,
   connect: {
@@ -19,14 +22,116 @@ const agent = new Agent({
   },
 });
 
-export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): Promise<Response> {
-  const response = await undiciFetch(input, { ...init, dispatcher: agent });
+const MAX_REDIRECTS = 8;
+const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 
-  return response as unknown as Response;
+function requestUrl(input: RequestInfo): string {
+  if (typeof input === 'string') {
+    return input;
+  }
+
+  if (input instanceof URL) {
+    return input.href;
+  }
+
+  return String(input.url);
 }
 
-function sizeLimitError(): Error {
-  return new Error(`download failed: exceeds ${String(MAX_DOWNLOAD_BYTES)} bytes`);
+function dropSensitiveHeaders(headers: UndiciRequestInit['headers']): Headers {
+  const next = new Headers(headers as HeadersInit);
+
+  next.delete('authorization');
+  next.delete('cookie');
+
+  return next;
+}
+
+async function fetchPublic(
+  input: RequestInfo,
+  init: UndiciRequestInit | undefined,
+  dispatcher: Dispatcher,
+): Promise<Response> {
+  let current = requestUrl(input);
+  let method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  let body = init?.body ?? (input instanceof Request ? input.body : undefined);
+  let headers = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  const shouldFollowRedirects = init?.redirect !== 'manual';
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop = hop + 1) {
+    const parsed = await assertPublicHttpUrl(current);
+    const response = await undiciFetch(current, {
+      ...init,
+      body,
+      dispatcher,
+      headers,
+      method,
+      redirect: 'manual',
+    });
+
+    if (!redirectStatuses.has(response.status)) {
+      return response as unknown as Response;
+    }
+
+    const location = response.headers.get('location');
+
+    if (!location || !shouldFollowRedirects) {
+      return response as unknown as Response;
+    }
+
+    const next = new URL(location, current);
+
+    if (next.origin !== parsed.origin) {
+      headers = dropSensitiveHeaders(headers);
+    }
+
+    current = next.href;
+
+    if (
+      response.status === 303 ||
+      ((response.status === 301 || response.status === 302) && method !== 'GET' && method !== 'HEAD')
+    ) {
+      method = 'GET';
+      body = undefined;
+    }
+  }
+
+  throw new Error('download failed: too many redirects');
+}
+
+export async function mediaFetch(input: RequestInfo, init?: UndiciRequestInit): Promise<Response> {
+  return fetchPublic(input, init, agent);
+}
+
+export async function readResponseBuffer(
+  response: Response,
+  maxBytes = currentLimits().maxBytes,
+): Promise<Buffer> {
+  const contentLength = Number(response.headers.get('content-length'));
+
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw sizeLimitError(maxBytes, contentLength);
+  }
+
+  if (!response.body) {
+    throw new Error('download failed: empty body');
+  }
+
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+
+  for await (const chunk of Readable.fromWeb(response.body as never)) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
+    bytes = bytes + buffer.length;
+
+    if (bytes > maxBytes) {
+      throw sizeLimitError(maxBytes);
+    }
+
+    chunks.push(buffer);
+  }
+
+  return Buffer.concat(chunks);
 }
 
 export async function downloadUrlToFile(
@@ -42,13 +147,14 @@ export async function downloadUrlToFile(
   }, timeoutMs);
 
   try {
-    const response = await undiciFetch(url, {
+    const fetchResponse = await fetchPublic(
+      url,
+      {
+        headers,
+        signal: controller.signal,
+      },
       dispatcher,
-      headers,
-      signal: controller.signal,
-    });
-
-    const fetchResponse = response as unknown as Response;
+    );
 
     if (!fetchResponse.ok) {
       throw new Error(`download failed: ${String(fetchResponse.status)}`);
@@ -58,10 +164,11 @@ export async function downloadUrlToFile(
       throw new Error('download failed: empty body');
     }
 
+    const { maxBytes } = currentLimits();
     const contentLength = Number(fetchResponse.headers.get('content-length'));
 
-    if (Number.isFinite(contentLength) && contentLength > MAX_DOWNLOAD_BYTES) {
-      throw sizeLimitError();
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      throw sizeLimitError(maxBytes, contentLength);
     }
 
     let bytes = 0;
@@ -69,8 +176,8 @@ export async function downloadUrlToFile(
       transform(chunk: Buffer, encoding, callback) {
         bytes = bytes + chunk.length;
 
-        if (bytes > MAX_DOWNLOAD_BYTES) {
-          callback(sizeLimitError());
+        if (bytes > maxBytes) {
+          callback(sizeLimitError(maxBytes));
 
           return;
         }

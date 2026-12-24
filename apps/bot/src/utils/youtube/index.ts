@@ -1,5 +1,5 @@
 import * as sentry from '@sentry/node';
-import { ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
+import { isProductLimitError } from '../product-limit';
 import { downloadToFile } from '../yt-dlp';
 import { downloadYoutubeViaSaveApi, saveApiKey } from './saveapi';
 
@@ -10,8 +10,8 @@ export async function getYoutubeDownloadUrl(url: string) {
 
       return { filePath: downloadedPath };
     } catch (error) {
-      // Duration is a product limit, not a SaveAPI outage.
-      if (error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED) {
+      // Duration and streams are product limits, not a SaveAPI outage.
+      if (isProductLimitError(error)) {
         throw error;
       }
 

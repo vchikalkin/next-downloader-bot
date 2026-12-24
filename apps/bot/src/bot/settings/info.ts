@@ -1,17 +1,31 @@
 import type { Bot } from 'grammy';
 import type { LanguageCode } from '@grammyjs/types';
-import { env } from '@/config/env';
 import { BOT_NAME, DESCRIPTION, SHORT_DESCRIPTION } from '@/constants/i18n';
 import type { Context } from '../context';
 import { i18n } from '../i18n';
 
 async function applyProfile(api: Bot<Context>['api'], locale: string, languageCode?: LanguageCode) {
   const options = languageCode ? { language_code: languageCode } : undefined;
-  const donateLink = env.DONATE_LINK;
+  const name = i18n.t(locale, BOT_NAME);
+  const description = i18n.t(locale, DESCRIPTION);
+  const shortDescription = i18n.t(locale, SHORT_DESCRIPTION);
+  const currentName = await api.getMyName(options);
 
-  await api.setMyName(i18n.t(locale, BOT_NAME), options);
-  await api.setMyDescription(i18n.t(locale, DESCRIPTION, { donateLink }), options);
-  await api.setMyShortDescription(i18n.t(locale, SHORT_DESCRIPTION, { donateLink }), options);
+  if (currentName.name !== name) {
+    await api.setMyName(name, options);
+  }
+
+  const currentDescription = await api.getMyDescription(options);
+
+  if (currentDescription.description !== description) {
+    await api.setMyDescription(description, options);
+  }
+
+  const currentShortDescription = await api.getMyShortDescription(options);
+
+  if (currentShortDescription.short_description !== shortDescription) {
+    await api.setMyShortDescription(shortDescription, options);
+  }
 }
 
 export async function setInfo({ api }: Bot<Context>) {

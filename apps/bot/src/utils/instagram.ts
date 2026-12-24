@@ -1,6 +1,6 @@
 import * as sentry from '@sentry/node';
-import { ERR_INVALID_INSTAGRAM_RESPONSE, ERR_VIDEO_DURATION_EXCEEDED } from '@/constants/i18n';
-import { cookieHeader, cookieValue, mergeCookieHeaders } from './cookies';
+import { ERR_INVALID_INSTAGRAM_RESPONSE } from '@/constants/i18n';
+import { currentLimits } from '@/plus/plan-context';
 import {
   asNumber,
   asString,
@@ -8,7 +8,7 @@ import {
   browserFingerprint,
   browserUserAgent,
   createNet,
-  downloadToTempFile,
+  downloadFirstFitting,
   instagramAppUserAgent,
   isRecord,
   navigationHeaders,
@@ -16,11 +16,16 @@ import {
 } from './extract';
 import { downloadInstagramViaSaveApi, shouldFallbackInstagramToSaveApi } from './instagram-saveapi';
 import { logger } from './logger';
+import { isProductLimitError } from './product-limit';
 import { saveApiKey } from './saveapi';
 import { assertMaxVideoDuration } from './video-duration';
 import { downloadInstagramVideo } from './yt-dlp';
 
 const PREFERRED_WIDTH = 720;
+
+function preferredWidth(): number | null {
+  return currentLimits().plan === 'plus' ? null : PREFERRED_WIDTH;
+}
 const APP_ID = '936619743392459';
 const INSTAGRAM_ATTEMPTS = 1;
 
@@ -70,6 +75,17 @@ function embedHeaders(): Record<string, string> {
 
 function shortcode(input: string): string {
   const path = asUrl(input).pathname.split('/').filter(Boolean);
+
+  if (path[0] === 'stories') {
+    const storyId = path.at(-1);
+
+    if (storyId && /^\d+$/u.test(storyId)) {
+      return storyId;
+    }
+
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+  }
+
   const index = path.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
   const code = index >= 0 ? path[index + 1] : path.at(-1);
 
@@ -80,7 +96,192 @@ function shortcode(input: string): string {
   return code;
 }
 
-function selectVersion(value: unknown, preferredWidth: number): string | null {
+function instagramPathKind(url: string): string | undefined {
+  return asUrl(url).pathname.split('/').find(Boolean);
+}
+
+function isInstagramStoryUrl(url: string): boolean {
+  return instagramPathKind(url) === 'stories';
+}
+
+/** A `/p/` URL may be a photo, a video, or a carousel. */
+function isInstagramPostUrl(url: string): boolean {
+  return instagramPathKind(url) === 'p';
+}
+
+const INSTAGRAM_SHARE_HOPS = 5;
+
+function instagramHostname(hostname: string): string {
+  return hostname.replace(/^www\./u, '').toLowerCase();
+}
+
+function isInstagramShareUrl(url: string): boolean {
+  try {
+    const parsed = asUrl(url);
+
+    return (
+      instagramHostname(parsed.hostname) === 'instagram.com' &&
+      parsed.pathname.split('/').find(Boolean) === 'share'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isInstagramMediaPath(parts: string[]): boolean {
+  if (parts[0] === 'stories') {
+    const storyId = parts.at(-1);
+
+    return Boolean(storyId && /^\d+$/u.test(storyId) && parts.length >= 3);
+  }
+
+  const kindIndex = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
+  const code = kindIndex >= 0 ? parts[kindIndex + 1] : undefined;
+
+  return Boolean(code && /^[\w-]+$/u.test(code));
+}
+
+/** Read the next Instagram URL from a share redirect. Keep hops on instagram.com. */
+export function instagramShareHop(
+  location: string,
+  base: string,
+): { kind: 'media' | 'share'; url: string } | null {
+  let next: URL;
+
+  try {
+    next = new URL(location, base);
+  } catch {
+    return null;
+  }
+
+  if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+    return null;
+  }
+
+  if (instagramHostname(next.hostname) !== 'instagram.com') {
+    return null;
+  }
+
+  const parts = next.pathname.split('/').filter(Boolean);
+
+  if (parts[0] === 'share' && parts.length >= 2) {
+    return { kind: 'share', url: next.href };
+  }
+
+  if (isInstagramMediaPath(parts)) {
+    return { kind: 'media', url: next.href };
+  }
+
+  return null;
+}
+
+export function canonicalFromShareHtml(html: string): string | null {
+  const canonicalTag = html.match(/<link[^>]*rel=["']canonical["'][^>]*>/iu)?.[0];
+  const canonicalHref = canonicalTag?.match(/href=["']([^"']+)["']/iu)?.[1];
+
+  if (canonicalHref) {
+    return canonicalHref;
+  }
+
+  const ogTag = html.match(/<meta[^>]*property=["']og:url["'][^>]*>/iu)?.[0];
+
+  return ogTag?.match(/content=["']([^"']+)["']/iu)?.[1] ?? null;
+}
+
+async function resolveInstagramShareUrl(url: string): Promise<string> {
+  if (!isInstagramShareUrl(url)) {
+    return url;
+  }
+
+  const net = createNet();
+  let current = url;
+
+  for (let hop = 0; hop < INSTAGRAM_SHARE_HOPS; hop = hop + 1) {
+    const response = await net(current, { headers: navigationHeaders(), redirect: 'manual' }, 1);
+    const location = response.headers.get('location');
+
+    if (location) {
+      await response.body?.cancel();
+      const next = instagramShareHop(location, current);
+
+      if (!next) {
+        throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+      }
+
+      if (next.kind === 'media') {
+        return next.url;
+      }
+
+      current = next.url;
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+    }
+
+    const canonical = canonicalFromShareHtml(await response.text());
+    const next = canonical ? instagramShareHop(canonical, current) : null;
+
+    if (next?.kind === 'media') {
+      return next.url;
+    }
+
+    throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+  }
+
+  throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+}
+
+function rankedVersionUrls(value: unknown, fallback: string | null): string[] {
+  if (currentLimits().plan !== 'plus') {
+    const selected = selectVersion(value, preferredWidth()) ?? fallback;
+
+    return selected ? [selected] : [];
+  }
+
+  const versions = Array.isArray(value) ? value.filter(isRecord) : [];
+  const ranked: RankedVideoUrl[] = [];
+
+  for (const candidate of versions) {
+    const url = asString(candidate.url);
+
+    if (!url) {
+      continue;
+    }
+
+    const width = asNumber(candidate.width) ?? 0;
+    const index = ranked.findIndex((current) => current.width < width);
+    const item = { url, width };
+
+    if (index === -1) {
+      ranked.push(item);
+    } else {
+      ranked.splice(index, 0, item);
+    }
+  }
+
+  const urls: string[] = [];
+
+  for (const candidate of ranked) {
+    if (!urls.includes(candidate.url)) {
+      urls.push(candidate.url);
+    }
+  }
+
+  if (urls.length === 0 && fallback) {
+    urls.push(fallback);
+  }
+
+  return urls;
+}
+
+interface RankedVideoUrl {
+  url: string;
+  width: number;
+}
+
+function selectVersion(value: unknown, targetWidth: number | null): string | null {
   const versions = Array.isArray(value) ? value.filter(isRecord) : [];
   let best: Json | null = null;
 
@@ -93,7 +294,15 @@ function selectVersion(value: unknown, preferredWidth: number): string | null {
 
     const currentWidth = best ? asNumber(best.width) : null;
 
-    if (currentWidth === null || Math.abs(width - preferredWidth) < Math.abs(currentWidth - preferredWidth)) {
+    if (targetWidth === null) {
+      if (currentWidth === null || width > currentWidth) {
+        best = candidate;
+      }
+
+      continue;
+    }
+
+    if (currentWidth === null || Math.abs(width - targetWidth) < Math.abs(currentWidth - targetWidth)) {
       best = candidate;
     }
   }
@@ -164,7 +373,12 @@ function mediaVideoDuration(media: Json): number | null {
   return dashDurationSeconds(media.video_dash_manifest);
 }
 
-function collectMediaUrls(media: Json): { images: string[]; videoDuration: number | null; videoUrl: string | null } {
+function collectMediaUrls(media: Json): {
+  images: string[];
+  videoDuration: number | null;
+  videoUrl: string | null;
+  videoUrls: string[];
+} {
   const sidecar =
     isRecord(media.edge_sidecar_to_children) && Array.isArray(media.edge_sidecar_to_children.edges)
       ? media.edge_sidecar_to_children.edges
@@ -174,6 +388,7 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
     const images: string[] = [];
     let videoDuration: number | null = null;
     let videoUrl: string | null = null;
+    let videoUrls: string[] = [];
 
     for (const edge of sidecar) {
       const node = isRecord(edge) && isRecord(edge.node) ? edge.node : null;
@@ -182,11 +397,12 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
         continue;
       }
 
-      const itemVideo = selectVersion(node.video_versions, PREFERRED_WIDTH) ?? asString(node.video_url);
+      const itemVideo = selectVersion(node.video_versions, preferredWidth()) ?? asString(node.video_url);
 
       if (itemVideo && !videoUrl) {
         videoDuration = mediaVideoDuration(node);
         videoUrl = itemVideo;
+        videoUrls = rankedVersionUrls(node.video_versions, asString(node.video_url));
       } else {
         const itemImage = selectImage(node);
 
@@ -196,7 +412,7 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
       }
     }
 
-    return { images, videoDuration, videoUrl };
+    return { images, videoDuration, videoUrl, videoUrls };
   }
 
   const carousel = Array.isArray(media.carousel_media) ? media.carousel_media.filter(isRecord) : [];
@@ -205,13 +421,15 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
     const images: string[] = [];
     let videoDuration: number | null = null;
     let videoUrl: string | null = null;
+    let videoUrls: string[] = [];
 
     for (const item of carousel) {
-      const itemVideo = selectVersion(item.video_versions, PREFERRED_WIDTH) ?? asString(item.video_url);
+      const itemVideo = selectVersion(item.video_versions, preferredWidth()) ?? asString(item.video_url);
 
       if (itemVideo && !videoUrl) {
         videoDuration = mediaVideoDuration(item);
         videoUrl = itemVideo;
+        videoUrls = rankedVersionUrls(item.video_versions, asString(item.video_url));
       } else {
         const itemImage = selectImage(item);
 
@@ -221,18 +439,23 @@ function collectMediaUrls(media: Json): { images: string[]; videoDuration: numbe
       }
     }
 
-    return { images, videoDuration, videoUrl };
+    return { images, videoDuration, videoUrl, videoUrls };
   }
 
-  const video = selectVersion(media.video_versions, PREFERRED_WIDTH) ?? asString(media.video_url);
+  const video = selectVersion(media.video_versions, preferredWidth()) ?? asString(media.video_url);
 
   if (video) {
-    return { images: [], videoDuration: mediaVideoDuration(media), videoUrl: video };
+    return {
+      images: [],
+      videoDuration: mediaVideoDuration(media),
+      videoUrl: video,
+      videoUrls: rankedVersionUrls(media.video_versions, asString(media.video_url)),
+    };
   }
 
   const image = selectImage(media);
 
-  return { images: image ? [image] : [], videoDuration: null, videoUrl: null };
+  return { images: image ? [image] : [], videoDuration: null, videoUrl: null, videoUrls: [] };
 }
 
 function hasUsableMedia(media: Json, isVideoRequired: boolean): boolean {
@@ -302,22 +525,9 @@ function inlineMedia(html: string, code: string): Json | null {
   return null;
 }
 
-function withAuthCookie(headers: Record<string, string>, authCookie: string | null): Record<string, string> {
-  if (!authCookie) {
-    return headers;
-  }
-
-  return { ...headers, cookie: mergeCookieHeaders(headers.cookie, authCookie) };
-}
-
-async function pageMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
+async function pageMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
   const response = await net(`https://www.instagram.com/p/${code}/`, {
-    headers: withAuthCookie(navigationHeaders(), authCookie),
+    headers: navigationHeaders(),
   });
 
   if (!response.ok) {
@@ -329,11 +539,11 @@ async function pageMedia(
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
 
-async function mediaId(net: Net, code: string, authCookie: string | null): Promise<string | null> {
+async function mediaId(net: Net, code: string): Promise<string | null> {
   const url = new URL('https://i.instagram.com/api/v1/oembed/');
 
   url.searchParams.set('url', `https://www.instagram.com/p/${code}/`);
-  const response = await net(url.href, { headers: withAuthCookie(mobileHeaders(), authCookie) }, 1);
+  const response = await net(url.href, { headers: mobileHeaders() }, 1);
 
   if (!response.ok) {
     return null;
@@ -344,10 +554,10 @@ async function mediaId(net: Net, code: string, authCookie: string | null): Promi
   return isRecord(payload) ? asString(payload.media_id) : null;
 }
 
-async function mobileInfo(net: Net, id: string, authCookie: string | null): Promise<Json | null> {
+async function mobileInfo(net: Net, id: string): Promise<Json | null> {
   const response = await net(
     `https://i.instagram.com/api/v1/media/${id}/info/`,
-    { headers: withAuthCookie(mobileHeaders(), authCookie) },
+    { headers: mobileHeaders() },
     1,
   );
 
@@ -362,19 +572,14 @@ async function mobileInfo(net: Net, id: string, authCookie: string | null): Prom
   return isRecord(first) ? first : null;
 }
 
-async function mobileMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
-  const id = await mediaId(net, code, authCookie);
+async function mobileMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
+  const id = await mediaId(net, code);
 
   if (!id) {
     return null;
   }
 
-  const media = await mobileInfo(net, id, authCookie);
+  const media = await mobileInfo(net, id);
 
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
@@ -399,14 +604,9 @@ function gqlShortcodeMedia(data: Json): Json | null {
   return isRecord(media) ? media : null;
 }
 
-async function embedMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
+async function embedMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
   const response = await net(`https://www.instagram.com/p/${code}/embed/captioned/`, {
-    headers: withAuthCookie(embedHeaders(), authCookie),
+    headers: embedHeaders(),
   });
 
   if (!response.ok) {
@@ -482,6 +682,27 @@ function randomToken(length = 8): string {
     .reduce((value, byte) => value + (byte % 36).toString(36), '');
 }
 
+function cookieValue(header: string | null, name: string): string | null {
+  if (!header) {
+    return null;
+  }
+
+  for (const part of header.split(';')) {
+    const trimmed = part.trim();
+    const separator = trimmed.indexOf('=');
+
+    if (separator <= 0) {
+      continue;
+    }
+
+    if (trimmed.slice(0, separator) === name) {
+      return trimmed.slice(separator + 1);
+    }
+  }
+
+  return null;
+}
+
 function instagramCookies(headers: Headers, fallback: Record<string, string | null>): string {
   const getter = (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
   const raw =
@@ -509,10 +730,9 @@ function instagramCookies(headers: Headers, fallback: Record<string, string | nu
 async function graphqlParams(
   net: Net,
   code: string,
-  authCookie: string | null,
 ): Promise<{ body: Record<string, string>; headers: Record<string, string> } | null> {
   const response = await net(`https://www.instagram.com/p/${code}/`, {
-    headers: withAuthCookie(embedHeaders(), authCookie),
+    headers: embedHeaders(),
   });
 
   if (!response.ok) {
@@ -526,7 +746,7 @@ async function graphqlParams(
   const push = entryObject('InstagramWebPushInfo', html);
   const lsd = entryObject('LSD', html)?.token ?? randomToken();
   const csrf = entryObject('InstagramSecurityConfig', html)?.csrf_token;
-  const guestCookie = instagramCookies(response.headers, {
+  const cookie = instagramCookies(response.headers, {
     csrftoken: asString(csrf),
     dpr: '2',
     ig_did: asString(polaris?.device_id),
@@ -534,8 +754,6 @@ async function graphqlParams(
     mid: asString(polaris?.machine_id),
     wd: '1280x720',
   });
-  const cookie = mergeCookieHeaders(guestCookie, authCookie);
-  const userId = cookieValue(authCookie, 'ds_user_id') ?? '0';
 
   return {
     body: {
@@ -553,8 +771,8 @@ async function graphqlParams(
       __spin_b: asString(site?.__spin_b) ?? 'trunk',
       __spin_r: asString(site?.__spin_r) ?? '1019933358',
       __spin_t: String(asNumber(site?.__spin_t) ?? Math.floor(Date.now() / 1000)),
-      __user: userId,
-      av: userId,
+      __user: '0',
+      av: '0',
       dpr: '2',
       jazoest: String(queryNumber('jazoest', html) ?? Math.floor(Math.random() * 10_000)),
       lsd: asString(lsd) ?? randomToken(),
@@ -570,13 +788,8 @@ async function graphqlParams(
   };
 }
 
-async function graphqlMedia(
-  net: Net,
-  code: string,
-  isVideoRequired: boolean,
-  authCookie: string | null,
-): Promise<Json | null> {
-  const params = await graphqlParams(net, code, authCookie);
+async function graphqlMedia(net: Net, code: string, isVideoRequired: boolean): Promise<Json | null> {
+  const params = await graphqlParams(net, code);
 
   if (!params) {
     return null;
@@ -599,7 +812,7 @@ async function graphqlMedia(
   const response = await net('https://www.instagram.com/graphql/query', {
     body,
     headers: {
-      ...withAuthCookie(embedHeaders(), authCookie),
+      ...embedHeaders(),
       ...params.headers,
       'X-FB-Friendly-Name': 'PolarisPostActionLoadPostQueryQuery',
       'X-Requested-With': 'XMLHttpRequest',
@@ -619,48 +832,40 @@ async function graphqlMedia(
   return media && hasUsableMedia(media, isVideoRequired) ? media : null;
 }
 
-async function resolveInstagramMedia(
-  url: string,
-): Promise<{ authCookie: string | null; media: Json }> {
+async function resolveInstagramMedia(url: string): Promise<Json> {
   const code = shortcode(url);
   const isVideoRequired = /\/(?:reel|reels|tv)\//u.test(asUrl(url).pathname);
   const instagramNet = createNet();
   const net: Net = (href, init, attempts = INSTAGRAM_ATTEMPTS) => {
     return instagramNet(href, init, attempts);
   };
-  const fileCookie = await cookieHeader('instagram.com');
-  // Dead session cookies can break public posts — fall back to anonymous.
-  const cookiePasses: (string | null)[] = fileCookie ? [fileCookie, null] : [null];
+  const resolvers: (() => Promise<Json | null>)[] = [
+    () => {
+      return pageMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return mobileMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return embedMedia(net, code, isVideoRequired);
+    },
+    () => {
+      return graphqlMedia(net, code, isVideoRequired);
+    },
+  ];
 
-  for (const authCookie of cookiePasses) {
-    const resolvers: (() => Promise<Json | null>)[] = [
-      () => {
-        return pageMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return mobileMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return embedMedia(net, code, isVideoRequired, authCookie);
-      },
-      () => {
-        return graphqlMedia(net, code, isVideoRequired, authCookie);
-      },
-    ];
+  for (const resolve of resolvers) {
+    try {
+      const media = await resolve();
 
-    for (const resolve of resolvers) {
-      try {
-        const media = await resolve();
-
-        if (media) {
-          return { authCookie, media };
-        }
-      } catch (error) {
-        logger.debug(
-          { error: error instanceof Error ? error.message : String(error), url },
-          'Instagram resolver failed, trying next',
-        );
+      if (media) {
+        return media;
       }
+    } catch (error) {
+      logger.debug(
+        { error: error instanceof Error ? error.message : String(error), url },
+        'Instagram resolver failed, trying next',
+      );
     }
   }
 
@@ -668,31 +873,41 @@ async function resolveInstagramMedia(
 }
 
 async function downloadInstagramWithCurrentMethod(url: string): Promise<InstagramDownloadResult> {
-  try {
-    const video = await downloadInstagramVideo(url);
+  // /p/ may be photos. The built-in resolver handles photos and videos; yt-dlp does not.
+  if (!isInstagramPostUrl(url)) {
+    try {
+      const video = await downloadInstagramVideo(url);
 
-    return { caption: video.caption, filePath: video.filePath, images: [] };
-  } catch (error) {
-    // yt-dlp is missing, rate-limited, or has no video (photo post). Built-in resolver below.
-    logger.warn(
-      { error: error instanceof Error ? error.message : String(error), url },
-      'yt-dlp Instagram download failed, trying built-in resolver',
-    );
+      return { caption: video.caption, filePath: video.filePath, images: [] };
+    } catch (error) {
+      if (isProductLimitError(error)) {
+        throw error;
+      }
+
+      // yt-dlp is missing, rate-limited, or failed on a reel. Built-in resolver below.
+      logger.warn(
+        { error: error instanceof Error ? error.message : String(error), url },
+        'yt-dlp Instagram download failed, trying built-in resolver',
+      );
+    }
+
+    // Built-in resolvers fetch /p/{code}/. Stories need the original URL (yt-dlp / SaveAPI).
+    if (isInstagramStoryUrl(url)) {
+      throw new Error(ERR_INVALID_INSTAGRAM_RESPONSE);
+    }
   }
 
-  const { authCookie, media } = await resolveInstagramMedia(url);
+  const media = await resolveInstagramMedia(url);
 
-  const { images, videoDuration, videoUrl } = collectMediaUrls(media);
+  const { images, videoDuration, videoUrl, videoUrls } = collectMediaUrls(media);
   const caption = mediaCaption(media);
 
   if (videoUrl) {
     assertMaxVideoDuration(videoDuration);
 
-    const filePath = await downloadToTempFile(
-      {
-        headers: withAuthCookie({ 'user-agent': browserUserAgent() }, authCookie),
-        url: videoUrl,
-      },
+    const filePath = await downloadFirstFitting(
+      videoUrls,
+      { 'user-agent': browserUserAgent() },
       'mp4',
       INSTAGRAM_ATTEMPTS,
     );
@@ -707,13 +922,15 @@ async function downloadInstagramWithCurrentMethod(url: string): Promise<Instagra
   return { caption, images };
 }
 
-function isDurationLimit(error: unknown): boolean {
-  return error instanceof Error && error.message === ERR_VIDEO_DURATION_EXCEEDED;
-}
 
 export async function getInstagramDownloadUrl(url: string): Promise<InstagramDownloadResult> {
+  let mediaUrl = url;
+
   try {
-    return await downloadInstagramWithCurrentMethod(url);
+    // Resolve /share/ to /p/ or /reel/ first. The share id is not the shortcode.
+    mediaUrl = await resolveInstagramShareUrl(url);
+
+    return await downloadInstagramWithCurrentMethod(mediaUrl);
   } catch (error) {
     // Duration and size limits are product limits, not a failed download.
     if (!shouldFallbackInstagramToSaveApi(error, Boolean(saveApiKey()))) {
@@ -727,9 +944,9 @@ export async function getInstagramDownloadUrl(url: string): Promise<InstagramDow
     sentry.captureException(error);
 
     try {
-      return await downloadInstagramViaSaveApi(url);
+      return await downloadInstagramViaSaveApi(mediaUrl);
     } catch (saveApiError) {
-      if (isDurationLimit(saveApiError)) {
+      if (isProductLimitError(saveApiError)) {
         throw saveApiError;
       }
 
