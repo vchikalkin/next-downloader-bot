@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -6,6 +6,15 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 
 export function mediaRoot(): string {
   return process.env.MEDIA_DIR?.trim() || tmpdir();
+}
+
+/** Mkdtemp is 0700. Local Bot API runs as uid 101 and must enter the dir. */
+export async function createMediaTempDir(prefix: string): Promise<string> {
+  const dir = await mkdtemp(join(mediaRoot(), prefix));
+
+  await chmod(dir, 0o755);
+
+  return dir;
 }
 
 export async function ensureMediaRoot(): Promise<void> {

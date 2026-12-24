@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ERR_STREAM } from '@/constants/i18n';
 import { withLargeDownloadSlot } from '@/plus/large-download';
-import { mediaRoot } from '@/plus/media-dir';
+import { createMediaTempDir } from '@/plus/media-dir';
 import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, isRecord } from '../extract';
 import { sizeLimitError } from '../product-limit';
@@ -137,7 +137,7 @@ async function assertUrlDuration(url: string): Promise<boolean> {
 
 export async function downloadToFile(url: string, outDir?: string): Promise<string> {
   return withLargeDownloadSlot(async () => {
-    const dir = outDir ?? (await mkdtemp(join(mediaRoot(), 'yt-dlp-')));
+    const dir = outDir ?? (await createMediaTempDir('yt-dlp-'));
     const outputTemplate = join(dir, '%(id)s.%(ext)s');
     const isPlus = currentLimits().plan === 'plus';
 
@@ -171,7 +171,7 @@ export async function downloadToFile(url: string, outDir?: string): Promise<stri
 
 export async function downloadInstagramVideo(url: string): Promise<YtDlpVideoResult> {
   return withLargeDownloadSlot(async () => {
-    const dir = await mkdtemp(join(mediaRoot(), 'yt-dlp-'));
+    const dir = await createMediaTempDir('yt-dlp-');
     const outputTemplate = join(dir, '%(id)s.%(ext)s');
     const isPlus = currentLimits().plan === 'plus';
 

@@ -1,7 +1,7 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withLargeDownloadSlot } from '@/plus/large-download';
-import { mediaRoot } from '@/plus/media-dir';
+import { createMediaTempDir } from '@/plus/media-dir';
 import { currentLimits } from '@/plus/plan-context';
 import { isSizeLimitError, sizeLimitError } from '../product-limit';
 import { retry } from '../retry';
@@ -62,7 +62,7 @@ export async function downloadToTempFile(
   attempts = DOWNLOAD_ATTEMPTS,
 ): Promise<string> {
   return withLargeDownloadSlot(async () => {
-    const dir = await mkdtemp(join(mediaRoot(), 'extract-'));
+    const dir = await createMediaTempDir('extract-');
     const filePath = join(dir, `media.${extension}`);
 
     try {
