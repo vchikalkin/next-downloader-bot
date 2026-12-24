@@ -24,6 +24,15 @@ services:
       retries: 3
       start_period: 30s
 
+  # Named volume is root-owned. Bot runs as uid 1001 and cannot mkdtemp until this finishes.
+  media-init:
+    image: alpine:3.21
+    user: '0:0'
+    restart: 'no'
+    command: ['chown', '-R', '1001:1001', '/media']
+    volumes:
+      - media-data:/media
+
   next-downloader-bot:
     image: '${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}'
     restart: always
@@ -34,8 +43,12 @@ services:
       NODE_EXTRA_CA_CERTS: /certs/ca.pem
       TELEGRAM_LOCAL: '1'
     depends_on:
-      - redis
-      - telegram-bot-api
+      redis:
+        condition: service_started
+      telegram-bot-api:
+        condition: service_started
+      media-init:
+        condition: service_completed_successfully
     volumes:
       - media-data:/media
       - ./certs/ca.pem:/certs/ca.pem:ro
@@ -52,6 +65,9 @@ services:
       - .env
     environment:
       TELEGRAM_LOCAL: '1'
+    depends_on:
+      media-init:
+        condition: service_completed_successfully
     volumes:
       - telegram-bot-api-data:/var/lib/telegram-bot-api
       - media-data:/media
