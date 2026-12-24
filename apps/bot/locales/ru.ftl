@@ -7,9 +7,9 @@ description =
     Поблагодарить: https://t.me/next_downloader_bot?start=donate
 
 short-description =
-    🎬 Скачаю видео и фото без водяного знака.
+    🎬 Видео и фото без водяного знака.
     Поддержка: @vchikalkin
-    Поблагодарить: /donate
+    Поблагодарить: https://t.me/next_downloader_bot?start=donate
 
 
 start =

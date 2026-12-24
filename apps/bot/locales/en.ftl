@@ -7,9 +7,9 @@ description =
     Thank the bot: https://t.me/next_downloader_bot?start=donate
 
 short-description =
-    🎬 I'll download videos and photos without a watermark.
+    🎬 Videos and photos without a watermark.
     Support: @vchikalkin
-    Thanks: /donate
+    Thanks: https://t.me/next_downloader_bot?start=donate
 
 
 start =
