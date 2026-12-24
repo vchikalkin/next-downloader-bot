@@ -25,7 +25,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 |-----------|--------|---------|
 | TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
 | Instagram | Reels, посты, IGTV, stories, `/share/` | Бот сначала раскрывает `/share/` в пост, потом качает как обычно. `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
-| YouTube | Видео и Shorts | Бесплатно: [saveapi.org](https://saveapi.org/) около 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **3 минут** и **50 МБ**. Plus: до **1080p**, **20 минут**, **500 МБ** |
+| YouTube | Видео и Shorts | Бесплатно: [saveapi.org](https://saveapi.org/) около 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **3 минут** и **50 МБ**. Plus: ролики до **1080p**, Shorts до **720p**, **20 минут**, **500 МБ** |
 | Pinterest | Фото, карусель, видео и story-пины | Ссылки `/pin/`, страновые домены и `pin.it`. Сначала встроенный PinResource. Если этот путь не скачал пин, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/). Бесплатные видео до **3 минут** |
 
 Повторные URL кэшируются в Redis отдельно для бесплатного режима и Plus. Есть rate limit, i18n (en / ru), опциональный Sentry, PostgreSQL для Plus и Docker Compose для бота, Redis и локального Telegram Bot API.

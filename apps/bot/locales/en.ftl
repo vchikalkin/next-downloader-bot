@@ -64,7 +64,7 @@ msg-welcome = Send a TikTok, Instagram, YouTube, or Pinterest link. I'll downloa
 msg-unhandled = Send a TikTok, Instagram, YouTube, or Pinterest link
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = Up to 1080p, 20 minutes, and 500 MB
+plus-lead = Videos up to 1080p, Shorts up to 720p, 20 minutes, and 500 MB
 plus-line-month = ★ 1 month: 150 Stars, renews every 30 days
 plus-line-3 = ★ 3 months: 400 Stars
 plus-line-6 = ★ 6 months: 700 Stars
@@ -86,7 +86,7 @@ plus-invoice-prepaid = Plus for { $months } months
 terms-text =
     📋 <b>Plus terms</b>
 
-    🎬 Up to 1080p and 20 minutes
+    🎬 Videos up to 1080p, Shorts up to 720p, up to 20 minutes
     📦 Files up to 500 MB
     🚫 I can't download live streams.
 

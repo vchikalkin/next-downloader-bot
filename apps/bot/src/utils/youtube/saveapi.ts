@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { ERR_STREAM } from '@/constants/i18n';
-import { PLUS_YOUTUBE_MAX_HEIGHT } from '@/constants/limits';
+import { PLUS_YOUTUBE_MAX_HEIGHT, PLUS_YOUTUBE_SHORTS_MAX_HEIGHT } from '@/constants/limits';
 import { currentLimits } from '@/plus/plan-context';
 import { asNumber, asString, downloadToTempFile, isRecord } from '../extract';
 import { sizeLimitError } from '../product-limit';
@@ -75,26 +75,65 @@ function smallestOverLimit(formats: YoutubeFormatSize[], maxBytes: number): numb
   return smallest;
 }
 
+function plusMaxHeight(isShort: boolean): number {
+  return isShort ? PLUS_YOUTUBE_SHORTS_MAX_HEIGHT : PLUS_YOUTUBE_MAX_HEIGHT;
+}
+
+export function isSaveApiShort(info: Record<string, unknown>, url: string): boolean {
+  if (info.is_short === true) {
+    return true;
+  }
+
+  if (info.is_short === false) {
+    return false;
+  }
+
+  // shortcut: URL /shorts/ misses watch and youtu.be Shorts; SaveAPI is_short is the real signal
+  return /\/shorts\//iu.test(url);
+}
+
 /** Prefer 480p; drop lower if needed. Use 720p+ only when nothing at or below 480p exists. */
 export function pickYoutubeQuality(
   formats: YoutubeFormatSize[],
   maxBytes = currentLimits().maxBytes,
   plus = currentLimits().plan === 'plus',
+  isShort = false,
 ): string {
   if (plus) {
+    const maxHeight = plusMaxHeight(isShort);
+
     if (formats.length === 0) {
-      return '1080p';
+      return isShort ? '720p' : '1080p';
     }
 
     const best = pickBestQuality(
       formats,
       maxBytes,
-      (height) => height <= PLUS_YOUTUBE_MAX_HEIGHT,
+      (height) => height <= maxHeight,
       true,
     );
 
     if (best) {
       return best;
+    }
+
+    const hasCappedOrLower = formats.some((format) => {
+      const height = qualityHeight(format.quality);
+
+      return height !== null && height <= maxHeight;
+    });
+
+    if (!hasCappedOrLower) {
+      const higher = pickBestQuality(
+        formats,
+        maxBytes,
+        (height) => height > maxHeight && height <= PLUS_YOUTUBE_MAX_HEIGHT,
+        false,
+      );
+
+      if (higher) {
+        return higher;
+      }
     }
 
     throw sizeLimitError(maxBytes, smallestOverLimit(formats, maxBytes));
@@ -196,7 +235,12 @@ export async function downloadYoutubeViaSaveApi(url: string): Promise<string> {
     assertMaxVideoDuration(infoDuration);
   }
 
-  const quality = pickYoutubeQuality(parseFormats(info.formats));
+  const quality = pickYoutubeQuality(
+    parseFormats(info.formats),
+    currentLimits().maxBytes,
+    currentLimits().plan === 'plus',
+    isSaveApiShort(info, url),
+  );
   const created = await saveApiJson('/youtube/create', { quality, url }, youtubeSaveApiAttempts);
   const fileUrl = asString(created.url);
 

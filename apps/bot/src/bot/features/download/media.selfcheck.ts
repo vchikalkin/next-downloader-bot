@@ -15,4 +15,4 @@ const plus = mediaCacheKeys(url, 'plus');
 
 assert.notEqual(free.video, plus.video);
 assert.equal(free.video.startsWith('video:free:'), true);
-assert.equal(plus.video.startsWith('video:plus:'), true);
+assert.equal(plus.video.startsWith('video:plus:s720:'), true);

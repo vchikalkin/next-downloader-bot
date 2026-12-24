@@ -64,7 +64,7 @@ msg-welcome = Отправьте ссылку TikTok, Instagram, YouTube или 
 msg-unhandled = Отправьте ссылку TikTok, Instagram, YouTube или Pinterest
 
 plus-title = ⭐ <b>Plus</b>
-plus-lead = До 1080p, 20 минут и 500 МБ
+plus-lead = Ролики до 1080p, Shorts до 720p, 20 минут и 500 МБ
 plus-line-month = ★ 1 месяц: 150 звёзд, продление каждые 30 дней
 plus-line-3 = ★ 3 месяца: 400 звёзд
 plus-line-6 = ★ 6 месяцев: 700 звёзд
@@ -90,7 +90,7 @@ plus-invoice-prepaid = { $months ->
 terms-text =
     📋 <b>Условия Plus</b>
 
-    🎬 До 1080p и 20 минут
+    🎬 Ролики до 1080p, Shorts до 720p, до 20 минут
     📦 Файл до 500 МБ
     🚫 Прямые эфиры не скачиваю
 
