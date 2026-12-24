@@ -21,6 +21,7 @@ import { formatPlusDate } from '@/plus/dates';
 import { isDatabaseUnavailableError } from '@/plus/db';
 import { periodButtonKey, plusOfferBody, termsMessage } from '@/plus/offer-copy';
 import { getTariff, listTariffs } from '@/plus/tariffs';
+import { readCacheRaw, withUserCacheTimeout } from '@/plus/user-cache';
 import { redis } from '@/utils/redis';
 import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
@@ -38,7 +39,10 @@ function plusUiKey(telegramId: number): string {
 
 async function rememberPlusUi(telegramId: number, messageId: number): Promise<void> {
   try {
-    await redis.set(plusUiKey(telegramId), String(messageId), 'EX', plusUiTtlSeconds);
+    await withUserCacheTimeout(
+      redis.set(plusUiKey(telegramId), String(messageId), 'EX', plusUiTtlSeconds).then(() => true),
+      false,
+    );
   } catch {
     // Payment still works if Redis is down.
   }
@@ -50,7 +54,10 @@ export async function clearPlusUi(ctx: Context, telegramId: number): Promise<voi
   }
 
   try {
-    const stored = await redis.get(plusUiKey(telegramId));
+    const stored = await withUserCacheTimeout(
+      readCacheRaw(() => redis.get(plusUiKey(telegramId))),
+      undefined,
+    );
 
     if (!stored) {
       return;
@@ -64,7 +71,7 @@ export async function clearPlusUi(ctx: Context, telegramId: number): Promise<voi
       }
     }
 
-    await redis.del(plusUiKey(telegramId));
+    await withUserCacheTimeout(redis.del(plusUiKey(telegramId)).then(() => true), false);
   } catch {
     // Payment still succeeds if Redis is down.
   }

@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { ERR_LIMIT_EXCEEDED } from '@/constants/i18n';
 import { logger } from '@/utils/logger';
 import { redis } from '@/utils/redis';
+import { isRedisReady } from '@/utils/redis-ready';
 import type { Context } from './context';
 import * as features from './features';
 import { clearTariffPriceWait } from './features/admin';
@@ -77,17 +78,31 @@ export function createBot({ apiRoot, token }: CreateBotOptions) {
     await next();
   });
 
-  bot.use(
-    limit({
-      keyGenerator: downloadRequestKey,
-      limit: env.RATE_LIMIT,
-      onLimitExceeded: (ctx) => {
-        ctx.reply(ctx.t(ERR_LIMIT_EXCEEDED)).catch(() => undefined);
-      },
-      storageClient: redis,
-      timeFrame: env.RATE_LIMIT_TIME,
-    }),
-  );
+  const downloadLimit = limit({
+    keyGenerator: downloadRequestKey,
+    limit: env.RATE_LIMIT,
+    onLimitExceeded: (ctx) => {
+      ctx.reply(ctx.t(ERR_LIMIT_EXCEEDED)).catch(() => undefined);
+    },
+    storageClient: redis,
+    timeFrame: env.RATE_LIMIT_TIME,
+  });
+
+  bot.use(async (context, next) => {
+    if (!isRedisReady(redis.status)) {
+      await next();
+
+      return;
+    }
+
+    try {
+      await downloadLimit(context, next);
+    } catch (error) {
+      sentry.captureException(error);
+      context.logger.error(error);
+      await next();
+    }
+  });
 
   setInfo(bot).catch((error: unknown) => {
     sentry.captureException(error);

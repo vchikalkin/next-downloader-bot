@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
+import { cluster } from 'radashi';
 import { mediaCacheKeys } from './cache-keys';
-import { parseCachedPhotoIds } from './photo-cache';
+import { parseCachedPhotoIds, shouldSendPhotoAlbum } from './photo-cache';
+
+assert.equal(shouldSendPhotoAlbum(1), false);
+assert.equal(shouldSendPhotoAlbum(2), true);
+assert.equal(shouldSendPhotoAlbum(10), true);
+assert.deepEqual(
+  cluster(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'], 10).map((chunk) =>
+    shouldSendPhotoAlbum(chunk.length),
+  ),
+  [true, false],
+);
 
 assert.deepEqual(parseCachedPhotoIds(JSON.stringify(['a', 'b'])), ['a', 'b']);
 assert.equal(parseCachedPhotoIds(null), null);

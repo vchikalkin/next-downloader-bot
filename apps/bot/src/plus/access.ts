@@ -2,6 +2,7 @@ import * as sentry from '@sentry/node';
 import { ADMIN_GRANT_DAYS, type PlanName, TRIAL_DAYS } from '@/constants/limits';
 import { logger } from '@/utils/logger';
 import { redis } from '@/utils/redis';
+import { isRedisReady } from '@/utils/redis-ready';
 import { addUtcDays, laterDate, stackedUntil } from './dates';
 import { query } from './db';
 import {
@@ -63,7 +64,7 @@ function userFromFields(fields: UserFields): UserPlus {
 }
 
 function canUseUserCache(): boolean {
-  return redis.status === 'ready';
+  return isRedisReady(redis.status);
 }
 
 async function readUserRow(telegramId: number): Promise<UserPlus | null> {

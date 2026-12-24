@@ -6,6 +6,7 @@ import { parsePayload, plusCheckoutOk } from '@/plus/catalog';
 import { formatPlusDate } from '@/plus/dates';
 import { sentryError } from '@/plus/db';
 import { deliverPaidPlus, getPaymentStatus, markRefunded, recordPayment } from '@/plus/payments';
+import { shouldRefundFailedPlus } from '@/plus/refund-failed';
 import { getTariff } from '@/plus/tariffs';
 import type { Context } from '../context';
 import { logHandle } from '../helpers/logging';
@@ -111,9 +112,17 @@ composer.on('message:successful_payment', logHandle('successful-payment'), async
     });
 
     if (checkout !== 'ok' && checkout !== 'donate') {
-      if (parsed.kind === 'plus' && recorded === 'inserted') {
-        await ctx.api.refundStarPayment(telegramId, payment.telegram_payment_charge_id);
-        await markRefunded(payment.telegram_payment_charge_id);
+      if (parsed.kind === 'plus') {
+        const status =
+          recorded === 'inserted'
+            ? 'paid'
+            : await getPaymentStatus(payment.telegram_payment_charge_id);
+
+        if (shouldRefundFailedPlus(recorded, status)) {
+          await ctx.api.refundStarPayment(telegramId, payment.telegram_payment_charge_id);
+          await markRefunded(payment.telegram_payment_charge_id);
+        }
+
         await clearPlusUi(ctx, telegramId);
         await ctx.reply(ctx.t(checkout === 'off' ? PLUS_TARIFF_OFF : PAY_FAILED_REFUND));
       }

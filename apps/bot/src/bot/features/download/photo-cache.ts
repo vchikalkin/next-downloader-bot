@@ -1,3 +1,8 @@
+/** Telegram sendMediaGroup accepts 2-10 items. One photo goes through sendPhoto. */
+export function shouldSendPhotoAlbum(count: number): boolean {
+  return count >= 2;
+}
+
 export function parseCachedPhotoIds(raw: string | null): string[] | null {
   if (!raw) {
     return null;
