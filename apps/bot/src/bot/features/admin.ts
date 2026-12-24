@@ -21,6 +21,7 @@ import {
   ADMIN_USERS_CREATED,
   ADMIN_USERS_EMPTY,
   ADMIN_USERS_FREE,
+  ADMIN_USERS_GRANT,
   ADMIN_USERS_GRANTS,
   ADMIN_USERS_ID,
   ADMIN_USERS_KIND,
@@ -77,6 +78,7 @@ import {
 import {
   clampUsersPage,
   parseUsersCallback,
+  userDetailKeyboard,
   userDetailText,
   usersBackKeyboard,
   usersListKeyboard,
@@ -99,6 +101,7 @@ interface PriceWait {
 }
 
 let priceWait: PriceWait | null = null;
+const grantInFlight = new Map<number, Promise<string>>();
 
 export function clearTariffPriceWait(): void {
   priceWait = null;
@@ -130,6 +133,7 @@ function usersCopy(ctx: Context): UsersMenuCopy {
   return {
     back: ctx.t(PLUS_BACK),
     created: (date) => ctx.t(ADMIN_USERS_CREATED, { date }),
+    grant: ctx.t(ADMIN_USERS_GRANT),
     grants: (count) => ctx.t(ADMIN_USERS_GRANTS, { count }),
     id: (id) => ctx.t(ADMIN_USERS_ID, { id }),
     kind: (kind) => ctx.t(ADMIN_USERS_KIND, { kind }),
@@ -292,8 +296,38 @@ async function renderUserDetail(ctx: Context, telegramId: number, page: number):
   await showUsersMenu(
     ctx,
     userDetailText(user, payments, grants, copy),
-    usersBackKeyboard(copy, page),
+    userDetailKeyboard(copy, telegramId, page),
   );
+}
+
+async function grantPlusToUser(ctx: Context, target: number): Promise<string> {
+  const pending = grantInFlight.get(target);
+
+  if (pending) {
+    return pending;
+  }
+
+  const work = (async () => {
+    if (!ctx.from) {
+      throw new Error('grant failed');
+    }
+
+    const user = await adminGrant(ctx.from.id, target, await telegramUsername(ctx, target));
+
+    if (!user.plusUntil) {
+      throw new Error('grant failed');
+    }
+
+    return formatPlusDate(user.plusUntil);
+  })();
+
+  grantInFlight.set(target, work);
+
+  try {
+    return await work;
+  } finally {
+    grantInFlight.delete(target);
+  }
 }
 
 feature.command('stats', logHandle('command-stats'), async (ctx) => {
@@ -347,6 +381,13 @@ feature.callbackQuery(/^au:/u, logHandle('admin-users-menu'), async (ctx) => {
   try {
     if (parsed.type === 'page') {
       await renderUsersPage(ctx, parsed.page);
+
+      return;
+    }
+
+    if (parsed.type === 'grant') {
+      await grantPlusToUser(ctx, parsed.telegramId);
+      await renderUserDetail(ctx, parsed.telegramId, parsed.page);
 
       return;
     }
@@ -511,13 +552,9 @@ feature.command('grant', logHandle('command-grant'), async (ctx) => {
   }
 
   try {
-    const user = await adminGrant(ctx.from.id, target, await telegramUsername(ctx, target));
+    const date = await grantPlusToUser(ctx, target);
 
-    if (!user.plusUntil) {
-      throw new Error('grant failed');
-    }
-
-    await ctx.reply(ctx.t(ADMIN_GRANTED, { date: formatPlusDate(user.plusUntil), id: target }));
+    await ctx.reply(ctx.t(ADMIN_GRANTED, { date, id: String(target) }));
   } catch (error) {
     await replyPlusError(ctx, error);
   }

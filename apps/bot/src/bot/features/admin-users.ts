@@ -8,8 +8,9 @@ export const usersPageSize = 8;
 export interface UsersMenuCopy {
   back: string;
   created: (date: string) => string;
+  grant: string;
   grants: (count: number) => string;
-  id: (id: number) => string;
+  id: (id: string) => string;
   kind: (kind: string) => string;
   kindAdmin: string;
   kindFree: string;
@@ -100,6 +101,17 @@ export function usersBackKeyboard(copy: UsersMenuCopy, page: number): InlineKeyb
   return new InlineKeyboard().text(copy.back, `au:p:${String(page)}`);
 }
 
+export function userDetailKeyboard(
+  copy: UsersMenuCopy,
+  telegramId: number,
+  page: number,
+): InlineKeyboard {
+  return new InlineKeyboard()
+    .text(copy.grant, `au:g:${String(telegramId)}:${String(page)}`)
+    .row()
+    .text(copy.back, `au:p:${String(page)}`);
+}
+
 function escapeHtml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
@@ -155,7 +167,7 @@ export function userDetailText(
     user.username
       ? `<b>${copy.username(escapeHtml(user.username))}</b>`
       : `<i>${copy.noUsername}</i>`,
-    copy.id(user.telegramId),
+    copy.id(String(user.telegramId)),
     '',
     copy.kind(`<b>${kindLabel(user.plusKind, copy)}</b>`),
     user.trialUsedAt ? copy.trialYes(formatPlusDate(user.trialUsedAt)) : `<i>${copy.trialNo}</i>`,
@@ -186,11 +198,25 @@ export function userDetailText(
 
 export function parseUsersCallback(
   data: string,
-): { page: number; type: 'page' } | { page: number; telegramId: number; type: 'user' } | null {
+):
+  | { page: number; type: 'page' }
+  | { page: number; telegramId: number; type: 'grant' }
+  | { page: number; telegramId: number; type: 'user' }
+  | null {
   const pageMatch = data.match(/^au:p:(\d+)$/u);
 
   if (pageMatch?.[1]) {
     return { page: Number(pageMatch[1]), type: 'page' };
+  }
+
+  const grantMatch = data.match(/^au:g:(\d+):(\d+)$/u);
+
+  if (grantMatch?.[1] && grantMatch[2]) {
+    return {
+      page: Number(grantMatch[2]),
+      telegramId: Number(grantMatch[1]),
+      type: 'grant',
+    };
   }
 
   const userMatch = data.match(/^au:u:(\d+):(\d+)$/u);

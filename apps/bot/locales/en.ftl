@@ -133,6 +133,7 @@ admin-users-title = Users
 admin-users-prev = ‹
 admin-users-next = ›
 admin-users-missing = User not found
+admin-users-grant = Plus for 7 days
 admin-users-id = 🆔 ID: <code>{ $id }</code>
 admin-users-username = 👤 @{ $username }
 admin-users-no-username = No username

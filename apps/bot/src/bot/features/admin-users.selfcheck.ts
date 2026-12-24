@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { ADMIN_GRANTED, ADMIN_USERS_ID } from '@/constants/i18n';
 import { ADMIN_GRANT_DAYS } from '@/constants/limits';
+import { i18n } from '../i18n';
 import {
   clampUsersPage,
   parseUsersCallback,
   userButtonLabel,
+  userDetailKeyboard,
   userDetailText,
   usersBackKeyboard,
   usersListKeyboard,
@@ -36,13 +39,15 @@ assert.equal(
 
 assert.deepEqual(parseUsersCallback('au:p:2'), { page: 2, type: 'page' });
 assert.deepEqual(parseUsersCallback('au:u:123:2'), { page: 2, telegramId: 123, type: 'user' });
+assert.deepEqual(parseUsersCallback('au:g:123:2'), { page: 2, telegramId: 123, type: 'grant' });
 assert.equal(parseUsersCallback('plus:back'), null);
 
 const copy: UsersMenuCopy = {
   back: 'Назад',
   created: (date) => `Появился ${date}`,
+  grant: 'Plus на 7 дней',
   grants: (count) => `Выдачи: ${String(count)}`,
-  id: (id) => `🆔 ID: <code>${String(id)}</code>`,
+  id: (id) => `🆔 ID\n<code>${id}</code>`,
   kind: (kind) => `📋 Тариф: ${kind}`,
   kindAdmin: 'выдача',
   kindFree: 'Plus нет',
@@ -112,6 +117,14 @@ assert.deepEqual(keyboardCallbacks(usersListKeyboard(pageRows.slice(8), 1, 2, co
 ]);
 assert.deepEqual(keyboardCallbacks(usersBackKeyboard(copy, 1)), ['au:p:1']);
 
+const detailKeyboard = userDetailKeyboard(copy, 11, 1);
+
+assert.deepEqual(keyboardCallbacks(detailKeyboard), ['au:g:11:1', 'au:p:1']);
+assert.equal(
+  detailKeyboard.inline_keyboard.flat().some((button) => 'copy_text' in button),
+  false,
+);
+
 const detail = userDetailText(
   {
     createdAt: new Date('2026-12-01T00:00:00Z'),
@@ -136,7 +149,7 @@ const detail = userDetailText(
 );
 
 assert.equal(detail.includes('<b>⭐ Plus до 30.12.2026</b>'), true);
-assert.equal(detail.includes('<code>11</code>'), true);
+assert.equal(detail.includes('🆔 ID\n<code>11</code>'), true);
 assert.equal(detail.includes('<b>👤 @plususer</b>'), true);
 assert.equal(detail.includes('📋 Тариф: <b>выдача</b>'), true);
 assert.equal(detail.includes('<i>Появился 01.12.2026</i>'), true);
@@ -162,3 +175,11 @@ const prepaidYear = userDetailText(
 assert.equal(prepaidYear.includes('📋 Тариф: <b>год</b>'), true);
 assert.equal(prepaidYear.includes('Тариф: 12 мес.'), false);
 assert.equal(prepaidYear.includes('<i>Без username</i>'), true);
+
+for (const locale of ['en', 'ru'] as const) {
+  const idLine = i18n.t(locale, ADMIN_USERS_ID, { id: '123456789' });
+  const granted = i18n.t(locale, ADMIN_GRANTED, { date: '31.12.2026', id: '123456789' });
+
+  assert.equal(idLine.includes('<code>123456789</code>'), true);
+  assert.equal(granted.includes('123456789'), true);
+}

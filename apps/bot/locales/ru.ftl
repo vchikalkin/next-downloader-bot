@@ -141,6 +141,7 @@ admin-users-title = Пользователи
 admin-users-prev = ‹
 admin-users-next = ›
 admin-users-missing = Пользователь не найден
+admin-users-grant = Plus на 7 дней
 admin-users-id = 🆔 ID: <code>{ $id }</code>
 admin-users-username = 👤 @{ $username }
 admin-users-no-username = Без username

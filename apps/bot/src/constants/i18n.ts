@@ -79,6 +79,7 @@ export const ADMIN_USERS_TITLE = 'admin-users-title';
 export const ADMIN_USERS_PREV = 'admin-users-prev';
 export const ADMIN_USERS_NEXT = 'admin-users-next';
 export const ADMIN_USERS_MISSING = 'admin-users-missing';
+export const ADMIN_USERS_GRANT = 'admin-users-grant';
 export const ADMIN_USERS_ID = 'admin-users-id';
 export const ADMIN_USERS_USERNAME = 'admin-users-username';
 export const ADMIN_USERS_NO_USERNAME = 'admin-users-no-username';

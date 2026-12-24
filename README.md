@@ -44,7 +44,7 @@ Free downloads stay at 3 minutes, current quality, and 50 MB. Streams are not do
 
 Private chat menu: `/start`, `/plus`, `/donate`, `/terms`, `/paysupport`, `/support`.
 
-Admin private chat menu also lists `/grant`, `/stats`, `/users`, and `/tariffs`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. Back returns to the same page. `/tariffs` opens the four Plus periods. Tap a period to change the price or turn it off. Back returns to the list.
+Admin private chat menu also lists `/grant`, `/stats`, `/users`, and `/tariffs`. `/grant` adds 7 days of Plus and takes a Telegram ID or a reply to a forwarded message. `/users` opens a paged list. Plus users have `⭐` on the left. Tap a user for Plus, trial, payments, and grants. The ID sits on its own line and copies with one tap. `Plus for 7 days` grants Plus from that card. Back returns to the same page. `/tariffs` opens the four Plus periods. Tap a period to change the price or turn it off. Back returns to the list.
 
 ## Try it
 
