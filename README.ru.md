@@ -157,7 +157,7 @@ pnpm start
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Продакшен-compose (`docker-compose.yml`) тянет `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` и поднимает Redis, бота и Telegram Bot API. CI на `master` собирает образ, пушит в Docker Hub и деплоит через [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+Продакшен-compose (`docker-compose.yml`) тянет `${DOCKERHUB_USERNAME}/next-downloader-bot:${BOT_IMAGE_TAG}` и поднимает Redis, бота и Telegram Bot API. CI на `master` собирает образ и пушит в Docker Hub через [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Деплой идёт только когда ты запускаешь этот workflow из Actions на `master`.
 
 ## Структура проекта
 
