@@ -8,7 +8,9 @@ process.env.DONATE_LINK = 'https://example.com';
 process.env.REDIS_PASSWORD = 'selfcheck';
 process.env.TELEGRAM_API_ROOT = 'http://localhost:8081';
 
-const { adminMenuCommands, isMissingChatError, privateCommandGroup } = await import('./commands');
+const { adminMenuCommands, isMissingChatError, privateCommandGroup, sameCommands } = await import(
+  './commands'
+);
 
 function grammyError(description: string) {
   return new GrammyError(
@@ -45,3 +47,19 @@ assert.equal(adminMenuCommands('ru').find((command) => command.command === 'tari
 assert.equal(isMissingChatError(grammyError('Bad Request: chat not found')), true);
 assert.equal(isMissingChatError(grammyError('Bad Request: wrong file identifier')), false);
 assert.equal(isMissingChatError(new Error('network down')), false);
+
+const start = { command: 'start', description: 'Start the bot' };
+const plus = { command: 'plus', description: 'Plus' };
+
+assert.equal(sameCommands([start, plus], [start, plus]), true);
+assert.equal(
+  sameCommands([start, plus], [
+    { ...start, hasHandler: false },
+    { ...plus, hasHandler: false },
+  ]),
+  true,
+);
+assert.equal(sameCommands([start, plus], [plus, start]), false);
+assert.equal(sameCommands([start], [start, plus]), false);
+assert.equal(sameCommands([start, plus], [start, { command: 'plus', description: 'Premium' }]), false);
+assert.equal(sameCommands([], []), true);

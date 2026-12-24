@@ -1,6 +1,6 @@
 import { type Bot, GrammyError } from 'grammy';
 import { Command, CommandGroup } from '@grammyjs/commands';
-import type { LanguageCode } from '@grammyjs/types';
+import type { BotCommand, BotCommandScope, LanguageCode } from '@grammyjs/types';
 import type { Context } from '@/bot/context';
 import { i18n } from '@/bot/i18n';
 import { env } from '@/config/env';
@@ -20,6 +20,11 @@ import {
 
 const publicCommands = [START, PLUS, DONATE, TERMS, PAYSUPPORT, SUPPORT];
 const adminCommands = [...publicCommands, GRANT, STATS, USERS, TARIFFS];
+
+interface CommandQuery {
+  language_code?: LanguageCode;
+  scope?: BotCommandScope;
+}
 
 let isAdminMenuReady = false;
 let adminMenuPublish: Promise<void> | undefined;
@@ -51,6 +56,24 @@ function localizedCommands(names: string[], locale: string) {
   });
 }
 
+export function sameCommands(
+  current: readonly BotCommand[],
+  desired: readonly Pick<BotCommand, 'command' | 'description'>[],
+) {
+  return (
+    current.length === desired.length &&
+    current.every((item, index) => {
+      const next = desired[index];
+
+      if (next === undefined) {
+        return false;
+      }
+
+      return item.command === next.command && item.description === next.description;
+    })
+  );
+}
+
 export function isMissingChatError(error: unknown) {
   return (
     error instanceof GrammyError &&
@@ -65,6 +88,26 @@ export function privateCommandGroup() {
 
 export function adminMenuCommands(locale = 'en') {
   return localizedCommands(adminCommands, locale);
+}
+
+async function commandsAlreadySet(
+  api: Bot<Context>['api'],
+  commands: readonly Pick<BotCommand, 'command' | 'description'>[],
+  other?: CommandQuery,
+) {
+  return sameCommands(await api.getMyCommands(other), commands);
+}
+
+async function setMyCommandsIfChanged(
+  api: Bot<Context>['api'],
+  commands: BotCommand[],
+  other: CommandQuery,
+) {
+  if (await commandsAlreadySet(api, commands, other)) {
+    return;
+  }
+
+  await api.setMyCommands(commands, other);
 }
 
 async function publishAdminMenu(api: Bot<Context>['api']) {
@@ -89,10 +132,10 @@ async function publishAdminMenu(api: Bot<Context>['api']) {
 async function setAdminMenu(api: Bot<Context>['api']) {
   const scope = { chat_id: env.ADMIN_TELEGRAM_ID, type: 'chat' as const };
 
-  await api.setMyCommands(adminMenuCommands(), { scope });
+  await setMyCommandsIfChanged(api, adminMenuCommands(), { scope });
 
   for (const locale of i18n.locales) {
-    await api.setMyCommands(adminMenuCommands(locale), {
+    await setMyCommandsIfChanged(api, adminMenuCommands(locale), {
       language_code: locale as LanguageCode,
       scope,
     });
@@ -100,7 +143,28 @@ async function setAdminMenu(api: Bot<Context>['api']) {
 }
 
 export async function setCommands({ api }: Bot<Context>) {
-  await privateCommandGroup().setCommands({ api });
+  const group = privateCommandGroup();
+  const { scopes, uncompliantCommands } = group.toArgs();
+  let isUnchanged = uncompliantCommands.length === 0;
+
+  // Bad command names must still reach setCommands: that call throws.
+  if (isUnchanged) {
+    for (const item of scopes) {
+      if (
+        !(await commandsAlreadySet(api, item.commands, {
+          language_code: item.language_code,
+          scope: item.scope,
+        }))
+      ) {
+        isUnchanged = false;
+        break;
+      }
+    }
+  }
+
+  if (!isUnchanged) {
+    await group.setCommands({ api });
+  }
 
   try {
     await publishAdminMenu(api);
