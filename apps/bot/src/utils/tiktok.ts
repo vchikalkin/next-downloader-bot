@@ -1,3 +1,4 @@
+import * as sentry from '@sentry/node';
 import { ERR_INVALID_TIKTOK_RESPONSE } from '@/constants/i18n';
 import {
   asNumber,
@@ -12,6 +13,10 @@ import {
   navigationHeaders,
   type Net,
 } from './extract';
+import { logger } from './logger';
+import { isProductLimitError } from './product-limit';
+import { saveApiKey } from './saveapi';
+import { downloadTiktokViaSaveApi, shouldFallbackTiktokToSaveApi } from './tiktok-saveapi';
 import { assertMaxVideoDuration } from './video-duration';
 
 const MARKER = '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">';
@@ -283,7 +288,7 @@ async function videoPage(
   return { ...(await fetchEmbedPage(net, id, embedHeaders)), userAgent: fallbackUserAgent };
 }
 
-export async function getTiktokDownloadUrl(url: string): Promise<TiktokDownloadResult> {
+async function downloadTiktokPost(url: string): Promise<TiktokDownloadResult> {
   const net = createNet();
   const pageUrl = await followShortlink(net, browserUserAgent(), url);
   const id = videoId(pageUrl);
@@ -320,4 +325,32 @@ export async function getTiktokDownloadUrl(url: string): Promise<TiktokDownloadR
   }
 
   return { caption, images };
+}
+
+export async function getTiktokDownloadUrl(url: string): Promise<TiktokDownloadResult> {
+  try {
+    return await downloadTiktokPost(url);
+  } catch (error) {
+    // Duration is a product limit. SaveAPI runs only after the current download path failed.
+    if (!shouldFallbackTiktokToSaveApi(error, Boolean(saveApiKey()))) {
+      throw error;
+    }
+
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), url },
+      'TikTok download failed, trying SaveAPI',
+    );
+    sentry.captureException(error);
+
+    try {
+      return await downloadTiktokViaSaveApi(url);
+    } catch (saveApiError) {
+      if (isProductLimitError(saveApiError)) {
+        throw saveApiError;
+      }
+
+      sentry.captureException(saveApiError);
+      throw error;
+    }
+  }
 }

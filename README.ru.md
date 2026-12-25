@@ -23,7 +23,7 @@ Telegram-бот для **TikTok**, **Instagram**, **YouTube** (включая Sh
 
 | Платформа | Медиа | Заметки |
 |-----------|--------|---------|
-| TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL |
+| TikTok | Видео, фотопосты | Короткие ссылки (`vt` / `vm`) и полные URL. Сначала встроенный разбор страницы. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
 | Instagram | Reels, посты, IGTV, stories, `/share/` | Бот сначала раскрывает `/share/` в пост, потом качает как обычно. `/p/` сразу идёт во встроенный резолвер. Reels, IGTV и stories сначала пробуют yt-dlp. Если этот путь не скачал пост, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/) |
 | YouTube | Видео и Shorts | Бесплатно: [saveapi.org](https://saveapi.org/) около 480p при `SAVEAPI_ORG_API_KEY`, иначе [yt-dlp](https://github.com/yt-dlp/yt-dlp); до **3 минут** и **50 МБ**. Plus: ролики до **720p**, **30 минут**, **500 МБ** |
 | Pinterest | Фото, карусель, видео и story-пины | Ссылки `/pin/`, страновые домены и `pin.it`. Сначала встроенный PinResource. Если этот путь не скачал пин, при `SAVEAPI_ORG_API_KEY` запасной путь — [saveapi.org](https://saveapi.org/). Бесплатные видео до **3 минут** |
@@ -77,7 +77,7 @@ Plus личный. Оплата только Telegram Stars в личке с б�
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) — rate limit, кэш медиа и строка Plus пользователя
 - PostgreSQL — пользователи, Plus, пробный период, платежи, админские выдачи и тарифы Plus
 - [Zod](https://zod.dev/) — валидация env
-- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram и Pinterest берут тот же ключ только после сбоя текущего скачивания
+- [saveapi.org](https://saveapi.org/) для YouTube при `SAVEAPI_ORG_API_KEY`; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg как запасной путь. Instagram, Pinterest и TikTok берут тот же ключ только после сбоя текущего скачивания
 - [Pino](https://getpino.io/) — логи, опционально [Sentry](https://sentry.io/)
 
 ## Требования
@@ -144,7 +144,7 @@ pnpm start
 | `RATE_LIMIT_TIME` | нет | `3000` | Окно rate limit в мс |
 | `SENTRY_DSN` | нет | | Sentry DSN |
 | `YTDLP_PATH` | нет | | Путь к `yt-dlp`, если его нет в `PATH` |
-| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram и Pinterest — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
+| `SAVEAPI_ORG_API_KEY` | локально нет, в проде да | | Ключ [saveapi.org](https://saveapi.org/). Основной путь YouTube (480p); yt-dlp — запасной. Instagram, Pinterest и TikTok — запасной путь после сбоя текущего скачивания. Free-план: 10 запросов в минуту и 1000 кредитов, этого хватает на локальные проверки. Для прода нужен платный план. Деплой падает, если секрет в GitHub пустой |
 
 Для Compose с [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api) ещё задай `TELEGRAM_API_ID` и `TELEGRAM_API_HASH` с [my.telegram.org](https://my.telegram.org).
 

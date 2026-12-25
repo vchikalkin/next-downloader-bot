@@ -23,7 +23,7 @@ Live bot: [t.me/next_downloader_bot](https://t.me/next_downloader_bot)
 
 | Platform | Media | Notes |
 |----------|--------|--------|
-| TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs |
+| TikTok | Video, photo posts | Short links (`vt` / `vm`) and full URLs. Built-in page resolver first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
 | Instagram | Reels, posts, IGTV, stories, `/share/` URLs | The bot resolves `/share/` to the post, then uses the usual path. `/p/` goes to the built-in resolver first. Reels, IGTV, and stories try yt-dlp first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set |
 | YouTube | Videos and Shorts | Free: [saveapi.org](https://saveapi.org/) around 480p when `SAVEAPI_ORG_API_KEY` is set, else [yt-dlp](https://github.com/yt-dlp/yt-dlp); up to **3 minutes** and **50 MB**. Plus: videos up to **720p**, **30 minutes**, **500 MB** |
 | Pinterest | Image, carousel, video, and story pins | `/pin/` URLs, country domains, and `pin.it`. Built-in PinResource first. If that path fails, [saveapi.org](https://saveapi.org/) is the fallback when `SAVEAPI_ORG_API_KEY` is set. Free videos up to **3 minutes** |
@@ -77,7 +77,7 @@ Support: [@vchikalkin](https://t.me/vchikalkin)
 - [Redis](https://redis.io/) / [ioredis](https://github.com/redis/ioredis) for rate limits, media cache, and the Plus user row
 - PostgreSQL for users, Plus, trial, payments, admin grants, and Plus tariffs
 - [Zod](https://zod.dev/) for env validation
-- [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram and Pinterest use the same key only after the current download path fails
+- [saveapi.org](https://saveapi.org/) for YouTube when `SAVEAPI_ORG_API_KEY` is set; [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg as fallback. Instagram, Pinterest, and TikTok use the same key only after the current download path fails
 - [Pino](https://getpino.io/) logging, optional [Sentry](https://sentry.io/)
 
 ## Prerequisites
@@ -144,7 +144,7 @@ Other scripts: `pnpm lint`, `pnpm format`.
 | `RATE_LIMIT_TIME` | no | `3000` | Rate-limit window in ms |
 | `SENTRY_DSN` | no | | Sentry DSN |
 | `YTDLP_PATH` | no | | Path to `yt-dlp` binary if not on `PATH` |
-| `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram and Pinterest fallback after the current download path fails. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
+| `SAVEAPI_ORG_API_KEY` | no locally, yes in production | | [saveapi.org](https://saveapi.org/) key. YouTube primary path (480p); yt-dlp is the fallback. Instagram, Pinterest, and TikTok fallback after the current download path fails. Free plan is 10 req/min and 1000 credits, enough for local checks. Production needs a paid plan. Deploy fails if the GitHub secret is empty |
 
 For Compose with [aiogram/telegram-bot-api](https://hub.docker.com/r/aiogram/telegram-bot-api), also set `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from [my.telegram.org](https://my.telegram.org).
 

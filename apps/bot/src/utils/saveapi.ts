@@ -9,6 +9,8 @@ const saveApiNet = createNet(undefined, saveApiJsonTimeoutMs);
 export const instagramSaveApiAttempts = 1;
 /** Pinterest is a fallback: one paid resolve, then stop. */
 export const pinterestSaveApiAttempts = 1;
+/** TikTok is a fallback: one paid resolve, then stop. */
+export const tiktokSaveApiAttempts = 1;
 /** YouTube SaveAPI: one attempt, then yt-dlp. */
 export const youtubeSaveApiAttempts = 1;
 
